@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.1.4
+
+### Retarget to VS 2026, improve partition map labels, and bump version
+
+- Retarget the project to the Visual Studio 2026 v145 toolset.
+- Improve partition map label layout and vertical centering.
+- Bump the base release version to 1.0.1.
+
+
 ## v1.0
 
 Initial public release.
