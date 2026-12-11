@@ -169,8 +169,6 @@ Release | x64   -> bin\Release\DiskPrep_x64.exe
 
 ### v1.0.1.11
 
-Retarget to VS 2026, improve partition map labels, and bump version
-
 См. [описание релиза](https://github.com/Weegley/Diskprep/releases/tag/v1.0.1.11) и файлы для загрузки.
 
 ### v1.0
