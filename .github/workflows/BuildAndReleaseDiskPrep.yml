@@ -1,0 +1,328 @@
+name: "Build & Release DiskPrep"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: diskprep-release
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - ".github/workflows/BuildAndReleaseDiskPrep.yml"
+      - "VERSION"
+      - "CHANGELOG.md"
+      - "README.md"
+      - "README_RU.md"
+      - "RELEASE_NOTES.md"
+      - "**/*.md"
+      - "**/*.txt"
+      - "LICENSE"
+      - ".gitignore"
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+
+    outputs:
+      version: \${{ steps.version.outputs.version }}
+      tag: \${{ steps.version.outputs.tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Determine release version
+        id: version
+        shell: pwsh
+        run: |
+          $baseVersion = (Get-Content "VERSION" -Raw).Trim()
+
+          if ($baseVersion -notmatch '^\d+\.\d+\.\d+$') {
+              throw "VERSION must contain exactly x.x.x, for example 1.0.0."
+          }
+
+          $version = "$baseVersion.\${{ github.run_number }}"
+          $tag = "v$version"
+
+          $existing = git ls-remote --tags origin "refs/tags/$tag"
+          if ($existing) {
+              throw "Tag $tag already exists."
+          }
+
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+          Write-Host "Release version: $version"
+          Write-Host "Release tag: $tag"
+
+      - name: Stamp version into build workspace
+        shell: pwsh
+        env:
+          VERSION: \${{ steps.version.outputs.version }}
+        run: |
+          $version = $env:VERSION
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
+          $mainPath = "DiskPrep\main.cpp"
+          $main = [IO.File]::ReadAllText($mainPath)
+
+          $main = [regex]::Replace(
+              $main,
+              'DiskPrep v\d+(?:\.\d+){1,3} session log',
+              "DiskPrep v$version session log"
+          )
+
+          $main = [regex]::Replace(
+              $main,
+              'DiskPrep v\d+(?:\.\d+){1,3} — Windows Setup partition helper',
+              "DiskPrep v$version — Windows Setup partition helper"
+          )
+
+          [IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
+
+          $manifestPath = "DiskPrep\DiskPrep.manifest"
+          $manifest = [IO.File]::ReadAllText($manifestPath)
+
+          $manifest = [regex]::Replace(
+              $manifest,
+              '(<assemblyIdentity\s+version=")[^"]+(")',
+              ('$1' + $version + '$2'),
+              1
+          )
+
+          [IO.File]::WriteAllText($manifestPath, $manifest, $utf8NoBom)
+
+          Write-Host "Stamped DiskPrep version: $version"
+
+      - name: Build Release x86
+        shell: pwsh
+        run: |
+          msbuild "DiskPrep.sln" /m /p:Configuration=Release /p:Platform=x86
+
+      - name: Build Release x64
+        shell: pwsh
+        run: |
+          msbuild "DiskPrep.sln" /m /p:Configuration=Release /p:Platform=x64
+
+      - name: Verify build outputs
+        shell: pwsh
+        run: |
+          $files = @(
+              "bin\Release\DiskPrep_x86.exe",
+              "bin\Release\DiskPrep_x64.exe"
+          )
+
+          foreach ($file in $files) {
+              if (-not (Test-Path $file)) {
+                  throw "Expected build output not found: $file"
+              }
+
+              Get-Item $file |
+                  Select-Object Name, Length, LastWriteTime |
+                  Format-Table
+          }
+
+      - name: Prepare release files
+        shell: pwsh
+        env:
+          VERSION: \${{ steps.version.outputs.version }}
+        run: |
+          $output = Join-Path $PWD "release"
+          $stage = Join-Path $PWD "release-staging"
+
+          Remove-Item $output -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+
+          New-Item -ItemType Directory -Path $output | Out-Null
+          New-Item -ItemType Directory -Path $stage | Out-Null
+
+          Copy-Item "bin\Release\DiskPrep_x86.exe" $output
+          Copy-Item "bin\Release\DiskPrep_x64.exe" $output
+
+          Copy-Item "VentoyInjection\*" $stage -Recurse
+          Remove-Item "$stage\DiskPrep\PUT_BUILDS_HERE.txt" -Force -ErrorAction SilentlyContinue
+
+          Copy-Item "bin\Release\DiskPrep_x86.exe" "$stage\DiskPrep\"
+          Copy-Item "bin\Release\DiskPrep_x64.exe" "$stage\DiskPrep\"
+
+          $archive = Join-Path $output "DiskPrep_v$($env:VERSION)_VentoyInjection.7z"
+
+          $sevenZip = (Get-Command 7z.exe -ErrorAction Stop).Source
+
+          Push-Location $stage
+          try {
+              & $sevenZip a -t7z -mx=9 $archive "*"
+
+              if ($LASTEXITCODE -ne 0) {
+                  throw "7-Zip failed with exit code $LASTEXITCODE"
+              }
+          }
+          finally {
+              Pop-Location
+          }
+
+          if (-not (Test-Path $archive)) {
+              throw "Ventoy injection archive was not created."
+          }
+
+      - name: Create SHA256SUMS
+        shell: pwsh
+        run: |
+          $items = Get-ChildItem "release" -File |
+              Where-Object { $_.Name -ne "SHA256SUMS.txt" } |
+              Sort-Object Name
+
+          $lines = foreach ($item in $items) {
+              $hash = (Get-FileHash $item.FullName -Algorithm SHA256).Hash
+              "$hash  $($item.Name)"
+          }
+
+          $lines | Set-Content "release\SHA256SUMS.txt" -Encoding ascii
+          Get-Content "release\SHA256SUMS.txt"
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DiskPrep-release-\${{ steps.version.outputs.version }}
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: DiskPrep-release-\${{ needs.build.outputs.version }}
+          path: release
+
+      - name: Generate CHANGELOG section
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="\${{ needs.build.outputs.tag }}"
+
+          if grep -Fqx "## $TAG" CHANGELOG.md; then
+            echo "CHANGELOG.md already contains $TAG."
+            exit 0
+          fi
+
+          PREVIOUS_TAG=$(git tag --sort=-v:refname | head -n 1 || true)
+
+          if [ -n "$PREVIOUS_TAG" ]; then
+            RANGE="$PREVIOUS_TAG..HEAD"
+          else
+            RANGE="HEAD"
+          fi
+
+          COMMITS=$(
+            git log "$RANGE" --no-merges --pretty=format:'%s' |
+            grep -v -E '^docs: update changelog \[bot\]$' |
+            awk 'NF && !seen[$0]++ { print "- " $0 }'
+          )
+
+          if [ -z "$COMMITS" ]; then
+            COMMITS="- Release $TAG."
+          fi
+
+          {
+            printf '# Changelog\n\n'
+            printf '## %s\n\n' "$TAG"
+            printf '### Changes\n\n'
+            printf '%s\n\n' "$COMMITS"
+            tail -n +2 CHANGELOG.md | sed '1{/^[[:space:]]*$/d;}'
+          } > CHANGELOG.tmp
+
+          mv CHANGELOG.tmp CHANGELOG.md
+
+      - name: Commit updated CHANGELOG
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add CHANGELOG.md
+
+          if git diff --cached --quiet; then
+            echo "CHANGELOG.md is already up to date."
+          else
+            git commit -m "docs: update changelog [bot]"
+            git push origin main
+          fi
+
+      - name: Create release tag
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="\${{ needs.build.outputs.tag }}"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "Tag already exists: $TAG"
+            exit 1
+          fi
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git tag -a "$TAG" -m "DiskPrep $TAG"
+          git push origin "$TAG"
+
+      - name: Read CHANGELOG for release
+        id: changelog
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="\${{ needs.build.outputs.tag }}"
+
+          SECTION=$(awk -v tag="$TAG" '
+            $0 == "## " tag { flag=1 }
+            /^## / && $0 != "## " tag && flag { exit }
+            flag { print }
+          ' CHANGELOG.md)
+
+          if [ -z "$SECTION" ]; then
+            SECTION="DiskPrep release $TAG."
+          fi
+
+          {
+            echo "body<<EOF"
+            echo "$SECTION"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: \${{ needs.build.outputs.tag }}
+          name: "DiskPrep \${{ needs.build.outputs.tag }}"
+          body: \${{ steps.changelog.outputs.body }}
+          files: |
+            release/DiskPrep_x86.exe
+            release/DiskPrep_x64.exe
+            release/DiskPrep_v\${{ needs.build.outputs.version }}_VentoyInjection.7z
+            release/SHA256SUMS.txt
+          make_latest: true
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
