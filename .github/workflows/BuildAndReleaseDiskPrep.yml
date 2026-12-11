@@ -314,7 +314,7 @@ jobs:
         with:
           tag_name: ${{ needs.build.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: ${{ steps.release_meta.outputs.title }}
+          name: "DiskPrep ${{ needs.build.outputs.tag }}"
           body_path: release-notes.md
           files: |
             release/DiskPrep_x86.exe
