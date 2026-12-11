@@ -2644,7 +2644,7 @@ namespace
         }
 
         const int margin = 8;
-        RECT bar{ rc.left + margin, rc.top + 8, rc.right - margin, rc.bottom - 8 };
+        RECT bar{ rc.left + margin, rc.top + 5, rc.right - margin, rc.bottom - 5 };
         int totalWidth = MaxInt(1, static_cast<int>(bar.right - bar.left));
         int n = static_cast<int>(d->segments.size());
         int minWidth = 24;
@@ -2687,9 +2687,27 @@ namespace
                 if (s.kind == SegmentKind::FreeSpace) label = L"Free\n" + DiskModel::FormatBytes(s.length);
                 else label = L"P" + std::to_wstring(s.partitionNumber) + L"\n" + DiskModel::FormatBytes(s.length);
                 RECT tr = sr;
-                InflateRect(&tr, -3, -3);
+                InflateRect(&tr, -3, -1);
+
                 SetBkMode(hdc, TRANSPARENT);
-                DrawTextW(hdc, label.c_str(), -1, &tr, DT_CENTER | DT_VCENTER | DT_WORDBREAK | DT_END_ELLIPSIS);
+
+                // Calculate multiline text height first.
+                RECT calc = tr;
+                DrawTextW(hdc, label.c_str(), -1, &calc,
+                    DT_CENTER | DT_WORDBREAK | DT_CALCRECT);
+
+                const int textHeight = calc.bottom - calc.top;
+                const int availableHeight = tr.bottom - tr.top;
+
+                if (textHeight < availableHeight)
+                {
+                    const int offset = (availableHeight - textHeight) / 2;
+                    tr.top += offset;
+                    tr.bottom = tr.top + textHeight;
+                }
+
+                DrawTextW(hdc, label.c_str(), -1, &tr,
+                    DT_CENTER | DT_WORDBREAK | DT_END_ELLIPSIS);
             }
             x = sr.right;
             if (x >= bar.right) break;
