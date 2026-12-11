@@ -14,7 +14,6 @@ on:
       - main
     paths-ignore:
       - ".github/workflows/BuildAndReleaseDiskPrep.yml"
-      - "VERSION"
       - "CHANGELOG.md"
       - "README.md"
       - "README_RU.md"
@@ -214,6 +213,29 @@ jobs:
           name: DiskPrep-release-${{ needs.build.outputs.version }}
           path: release
 
+      - name: Read release metadata from triggering commit
+        id: release_meta
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          COMMIT="${{ github.sha }}"
+          TITLE=$(git show -s --format='%s' "$COMMIT")
+          BODY=$(git show -s --format='%b' "$COMMIT")
+
+          if [ -z "$TITLE" ]; then
+            TITLE="DiskPrep ${{ needs.build.outputs.tag }}"
+          fi
+
+          {
+            echo "title<<EOF"
+            echo "$TITLE"
+            echo "EOF"
+            echo "body<<EOF"
+            echo "$BODY"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Generate CHANGELOG section
         shell: bash
         run: |
@@ -311,12 +333,33 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Select release notes
+        id: release_notes
+        shell: bash
+        env:
+          COMMIT_BODY: ${{ steps.release_meta.outputs.body }}
+          CHANGELOG_BODY: ${{ steps.changelog.outputs.body }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "$COMMIT_BODY" ]; then
+            NOTES="$COMMIT_BODY"
+          else
+            NOTES="$CHANGELOG_BODY"
+          fi
+
+          {
+            echo "body<<EOF"
+            echo "$NOTES"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build.outputs.tag }}
-          name: "DiskPrep ${{ needs.build.outputs.tag }}"
-          body: ${{ steps.changelog.outputs.body }}
+          name: ${{ steps.release_meta.outputs.title }}
+          body: ${{ steps.release_notes.outputs.body }}
           files: |
             release/DiskPrep_x86.exe
             release/DiskPrep_x64.exe
