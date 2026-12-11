@@ -167,6 +167,12 @@ Release | x64   -> bin\Release\DiskPrep_x64.exe
 
 ## История версий
 
+### v1.0.1.11
+
+Retarget to VS 2026, improve partition map labels, and bump version
+
+См. [описание релиза](https://github.com/Weegley/Diskprep/releases/tag/v1.0.1.11) и файлы для загрузки.
+
 ### v1.0
 
 Первый публичный релиз. Текущее поведение автономной разметки дисков, сценарий выбора цели установки через `/winsetup` и необязательная интеграция с Ventoy считаются базовым функционалом v1.0.

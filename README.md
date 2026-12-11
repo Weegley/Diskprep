@@ -167,6 +167,12 @@ DiskPart output follows the language of the current Windows/WinPE environment. D
 
 ## Version history
 
+### v1.0.1.11
+
+Retarget to VS 2026, improve partition map labels, and bump version
+
+See [GitHub Release](https://github.com/Weegley/Diskprep/releases/tag/v1.0.1.11) for release notes and downloads.
+
 ### v1.0
 
 Initial public release. The current standalone partitioning behavior, `/winsetup` target-selection workflow, and optional Ventoy integration are the v1.0 baseline.
