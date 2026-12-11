@@ -239,12 +239,49 @@ jobs:
           TITLE=$(git show -s --format='%s' "$COMMIT")
           git show -s --format='%b' "$COMMIT" > commit-body.md
 
+          PREV_TAG=$(git tag --sort=-version:refname | head -n 1 || true)
+          if [ -n "$PREV_TAG" ]; then
+            git diff --name-only "$PREV_TAG..$COMMIT" > changed-files.txt
+            git log "$PREV_TAG..$COMMIT" --reverse --format='%s' > commit-subjects.txt
+          else
+            git show --pretty='' --name-only "$COMMIT" > changed-files.txt
+            printf '%s\n' "$TITLE" > commit-subjects.txt
+          fi
+
           {
             printf '## %s\n\n' "$TITLE"
+
             if [ -n "$(tr -d '[:space:]' < commit-body.md)" ]; then
               cat commit-body.md
+              printf '\n'
             else
-              printf -- '- %s\n' "$TITLE"
+              printf -- '- %s\n\n' "$TITLE"
+            fi
+
+            mapfile -t OTHER_CHANGES < <(
+              grep -vFx "$TITLE" commit-subjects.txt |
+              grep -Ev '^(ci|docs|release|build):' || true
+            )
+
+            if [ "${#OTHER_CHANGES[@]}" -gt 0 ]; then
+              printf '### Other changes\n\n'
+              for item in "${OTHER_CHANGES[@]}"; do
+                printf -- '- %s\n' "$item"
+              done
+              printf '\n'
+            fi
+
+            if grep -Eq '^(\.github/workflows/|VERSION$)' changed-files.txt; then
+              printf '### Build and release\n\n'
+              printf -- '- Automated x86 and x64 Release builds with base-version + workflow build revision numbering.\n'
+              printf -- '- Rebuilds the ready-to-use Ventoy injection package for every release using the current x86/x64 binaries.\n'
+              printf -- '- Generates SHA-256 checksums for release assets.\n'
+              printf -- '- Automatically updates CHANGELOG and README version history and publishes the versioned GitHub Release.\n\n'
+            fi
+
+            if grep -Eq '^VentoyInjection/' changed-files.txt; then
+              printf '### Ventoy\n\n'
+              printf -- '- Ventoy injection template updated.\n\n'
             fi
           } > release-notes.md
 
@@ -281,17 +318,15 @@ jobs:
 
           tag = os.environ["NEW_TAG"]
           title = os.environ["RELEASE_TITLE"]
-          body = Path("commit-body.md").read_text(encoding="utf-8").strip()
+          notes = Path("release-notes.md").read_text(encoding="utf-8").strip()
 
           changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
           if f"## {tag}\n" not in changelog:
-              details = body if body else f"- {title}"
               rest = changelog.split("\n", 1)[1].lstrip("\n")
               changelog = (
                   f"# Changelog\n\n"
                   f"## {tag}\n\n"
-                  f"### {title}\n\n"
-                  f"{details}\n\n"
+                  f"{notes}\n\n"
                   f"{rest}"
               )
           Path("CHANGELOG.md").write_text(changelog.rstrip() + "\n", encoding="utf-8")
