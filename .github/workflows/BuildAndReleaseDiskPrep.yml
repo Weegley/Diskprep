@@ -135,12 +135,10 @@ jobs:
 
       - name: Verify build outputs
         run: |
-          $files = @(
+          foreach ($file in @(
               "bin\Release\DiskPrep_x86.exe",
               "bin\Release\DiskPrep_x64.exe"
-          )
-
-          foreach ($file in $files) {
+          )) {
               if (-not (Test-Path $file)) {
                   throw "Expected build output not found: $file"
               }
@@ -164,7 +162,6 @@ jobs:
 
           Copy-Item "VentoyInjection\*" $stage -Recurse
           Remove-Item "$stage\DiskPrep\PUT_BUILDS_HERE.txt" -Force -ErrorAction SilentlyContinue
-
           Copy-Item "bin\Release\DiskPrep_x86.exe" "$stage\DiskPrep\"
           Copy-Item "bin\Release\DiskPrep_x64.exe" "$stage\DiskPrep\"
 
@@ -235,16 +232,13 @@ jobs:
           name: DiskPrep-release-${{ needs.build.outputs.version }}
           path: release
 
-      - name: Prepare release notes and documentation
+      - name: Prepare release notes
         id: release_meta
         shell: bash
         run: |
           set -euo pipefail
 
           COMMIT="${{ env.REBUILD_SOURCE_SHA }}"
-          TAG="${{ needs.build.outputs.tag }}"
-          OLD_TAG="$REPLACE_RELEASE_TAG"
-
           TITLE=$(git show -s --format='%s' "$COMMIT")
           git show -s --format='%b' "$COMMIT" > commit-body.md
 
@@ -257,69 +251,10 @@ jobs:
             fi
           } > release-notes.md
 
-          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$TITLE" > release-title.txt
 
-          python3 - <<'PY'
-          from pathlib import Path
-          import os, re
-
-          tag = os.environ["NEW_TAG"]
-          old_tag = os.environ["OLD_TAG"]
-          title = os.environ["RELEASE_TITLE"]
-          notes = Path("release-notes.md").read_text(encoding="utf-8").strip()
-
-          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
-          changelog = re.sub(
-              rf'(?ms)^## {re.escape(old_tag)}\n.*?(?=^## |\Z)',
-              '',
-              changelog
-          )
-          if f"## {tag}\n" not in changelog:
-              rest = changelog.split("\n", 1)[1].lstrip("\n")
-              changelog = f"# Changelog\n\n## {tag}\n\n{notes}\n\n{rest}"
-          Path("CHANGELOG.md").write_text(changelog.rstrip() + "\n", encoding="utf-8")
-
-          readme = Path("README.md").read_text(encoding="utf-8")
-          if f"### {tag}\n" not in readme:
-              entry = (
-                  f"### {tag}\n\n"
-                  f"{title}\n\n"
-                  f"See [GitHub Release](https://github.com/Weegley/Diskprep/releases/tag/{tag}) "
-                  f"for release notes and downloads.\n\n"
-              )
-              readme = readme.replace("## Version history\n\n", "## Version history\n\n" + entry, 1)
-          Path("README.md").write_text(readme, encoding="utf-8")
-
-          readme_ru = Path("README_RU.md").read_text(encoding="utf-8")
-          if f"### {tag}\n" not in readme_ru:
-              entry_ru = (
-                  f"### {tag}\n\n"
-                  f"{title}\n\n"
-                  f"См. [описание релиза](https://github.com/Weegley/Diskprep/releases/tag/{tag}) "
-                  f"и файлы для загрузки.\n\n"
-              )
-              readme_ru = readme_ru.replace("## История версий\n\n", "## История версий\n\n" + entry_ru, 1)
-          Path("README_RU.md").write_text(readme_ru, encoding="utf-8")
-          PY
-        env:
-          NEW_TAG: ${{ needs.build.outputs.tag }}
-          OLD_TAG: ${{ env.REPLACE_RELEASE_TAG }}
-          RELEASE_TITLE: ${{ steps.release_meta.outputs.title }}
-
-      - name: Commit documentation update
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          git add CHANGELOG.md README.md README_RU.md
-
-          if ! git diff --cached --quiet; then
-            git commit -m "docs: update release history [bot]"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
+          echo "Release notes:"
+          cat release-notes.md
 
       - name: Publish corrected GitHub Release
         uses: softprops/action-gh-release@v3.0.3
@@ -337,6 +272,83 @@ jobs:
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update CHANGELOG and README version history
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          export NEW_TAG="${{ needs.build.outputs.tag }}"
+          export OLD_TAG="$REPLACE_RELEASE_TAG"
+          export RELEASE_TITLE="$(cat release-title.txt)"
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+
+          tag = os.environ["NEW_TAG"]
+          old_tag = os.environ["OLD_TAG"]
+          title = os.environ["RELEASE_TITLE"]
+          notes = Path("release-notes.md").read_text(encoding="utf-8").strip()
+
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          changelog = re.sub(
+              rf'(?ms)^## {re.escape(old_tag)}\n.*?(?=^## |\Z)',
+              '',
+              changelog
+          )
+
+          if f"## {tag}\n" not in changelog:
+              rest = changelog.split("\n", 1)[1].lstrip("\n")
+              changelog = f"# Changelog\n\n## {tag}\n\n{notes}\n\n{rest}"
+
+          Path("CHANGELOG.md").write_text(changelog.rstrip() + "\n", encoding="utf-8")
+
+          readme = Path("README.md").read_text(encoding="utf-8")
+          if f"### {tag}\n" not in readme:
+              entry = (
+                  f"### {tag}\n\n"
+                  f"{title}\n\n"
+                  f"See [GitHub Release](https://github.com/Weegley/Diskprep/releases/tag/{tag}) "
+                  f"for release notes and downloads.\n\n"
+              )
+              readme = readme.replace(
+                  "## Version history\n\n",
+                  "## Version history\n\n" + entry,
+                  1
+              )
+          Path("README.md").write_text(readme, encoding="utf-8")
+
+          readme_ru = Path("README_RU.md").read_text(encoding="utf-8")
+          if f"### {tag}\n" not in readme_ru:
+              entry_ru = (
+                  f"### {tag}\n\n"
+                  f"{title}\n\n"
+                  f"См. [описание релиза](https://github.com/Weegley/Diskprep/releases/tag/{tag}) "
+                  f"и файлы для загрузки.\n\n"
+              )
+              readme_ru = readme_ru.replace(
+                  "## История версий\n\n",
+                  "## История версий\n\n" + entry_ru,
+                  1
+              )
+          Path("README_RU.md").write_text(readme_ru, encoding="utf-8")
+          PY
+
+      - name: Commit documentation update
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add CHANGELOG.md README.md README_RU.md
+
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: update release history [bot]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
 
       - name: Remove superseded release and tag
         shell: bash
