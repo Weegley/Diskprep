@@ -206,7 +206,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
 
       - name: Download release artifact
@@ -237,7 +236,7 @@ jobs:
 
           COMMITS=$(
             git log "$RANGE" --no-merges --pretty=format:'%s' |
-            grep -v -E '^docs: update changelog \[bot\]$' |
+            grep -v -E '^(docs: update changelog \[bot\]|ci:|build: add base version$)' |
             awk 'NF && !seen[$0]++ { print "- " $0 }'
           )
 
@@ -268,7 +267,7 @@ jobs:
             echo "CHANGELOG.md is already up to date."
           else
             git commit -m "docs: update changelog [bot]"
-            git push origin main
+            git push origin HEAD:main
           fi
 
       - name: Create release tag
