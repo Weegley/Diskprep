@@ -1,0 +1,49 @@
+name: "Repair v1.0.1.11 Release Notes"
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/UpdateCurrentRelease.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  update-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update v1.0.1.11 release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          cat > release-notes.md <<'EOF'
+          ## Retarget to VS 2026, improve partition map labels, and bump version
+
+          ### Application changes
+
+          - Retargeted the project to the Visual Studio 2026 `v145` toolset.
+          - Improved partition map label layout and vertical centering.
+          - Bumped the base release version to 1.0.1.
+
+          ### Build and release
+
+          - Added automated x86 and x64 Release builds.
+          - Added base-version + workflow build revision numbering.
+          - Added automatic generation of the ready-to-use Ventoy injection package with the current x86/x64 binaries.
+          - Added automatic SHA-256 checksum generation for release assets.
+          - Added automatic CHANGELOG and README version-history updates.
+          - Added automatic GitHub tag and Release creation with versioned release names.
+
+          ### Documentation
+
+          - Added and updated English and Russian README documentation.
+          EOF
+
+          BODY="$(cat release-notes.md)"
+
+          gh api --method PATCH             "repos/$GITHUB_REPOSITORY/releases/478967159"             -f name="DiskPrep v1.0.1.11"             --raw-field body="$BODY"
