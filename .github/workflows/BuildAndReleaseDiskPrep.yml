@@ -18,10 +18,6 @@ on:
 permissions:
   contents: write
 
-env:
-  RELEASE_NOTES_SOURCE_SHA: "5bd64c1c529aabe936702c22965efdfcac17135b"
-  REMOVE_RELEASE_TAGS: "v1.0.1.4 v1.0.1.9 v1.0.1.10"
-
 concurrency:
   group: diskprep-release
   cancel-in-progress: false
@@ -39,8 +35,8 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
 
     steps:
-      - name: Check out the exact source being rebuilt
-        uses: actions/checkout@v4
+      - name: Check out the exact source being built
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -69,7 +65,7 @@ jobs:
           Write-Host "Build version: $version"
           Write-Host "Release tag:  $tag"
 
-      - name: Verify new release tag
+      - name: Verify release tag ownership
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
@@ -205,9 +201,10 @@ jobs:
           }
 
           $lines | Set-Content "release\SHA256SUMS.txt" -Encoding ascii
+          Get-Content "release\SHA256SUMS.txt"
 
       - name: Upload tested release package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: DiskPrep-release-${{ steps.version.outputs.version }}
           path: release/*
@@ -216,29 +213,29 @@ jobs:
 
   release:
     needs: build
+    if: ${{ github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'ci:') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - name: Check out current main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           ref: main
           fetch-depth: 0
 
       - name: Download tested release package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7.0.2
         with:
           name: DiskPrep-release-${{ needs.build.outputs.version }}
           path: release
 
       - name: Prepare release notes
-        id: release_meta
         shell: bash
         run: |
           set -euo pipefail
 
-          COMMIT="${{ env.RELEASE_NOTES_SOURCE_SHA }}"
+          COMMIT="${{ github.sha }}"
           TITLE=$(git show -s --format='%s' "$COMMIT")
           git show -s --format='%b' "$COMMIT" > commit-body.md
 
@@ -253,10 +250,7 @@ jobs:
 
           printf '%s\n' "$TITLE" > release-title.txt
 
-          echo "Release notes:"
-          cat release-notes.md
-
-      - name: Publish corrected GitHub Release
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3.0.3
         with:
           tag_name: ${{ needs.build.outputs.tag }}
@@ -279,39 +273,30 @@ jobs:
           set -euo pipefail
 
           export NEW_TAG="${{ needs.build.outputs.tag }}"
-          export REMOVE_TAGS="$REMOVE_RELEASE_TAGS"
           export RELEASE_TITLE="$(cat release-title.txt)"
 
           python3 - <<'PY'
           from pathlib import Path
-          import os, re
+          import os
 
           tag = os.environ["NEW_TAG"]
-          remove_tags = os.environ["REMOVE_TAGS"].split()
           title = os.environ["RELEASE_TITLE"]
-          notes = Path("release-notes.md").read_text(encoding="utf-8").strip()
+          body = Path("commit-body.md").read_text(encoding="utf-8").strip()
 
           changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
-          for old_tag in remove_tags:
-              changelog = re.sub(
-                  rf'(?ms)^## {re.escape(old_tag)}\n.*?(?=^## |\Z)',
-                  '',
-                  changelog
-              )
-
           if f"## {tag}\n" not in changelog:
+              details = body if body else f"- {title}"
               rest = changelog.split("\n", 1)[1].lstrip("\n")
-              changelog = f"# Changelog\n\n## {tag}\n\n{notes}\n\n{rest}"
-
+              changelog = (
+                  f"# Changelog\n\n"
+                  f"## {tag}\n\n"
+                  f"### {title}\n\n"
+                  f"{details}\n\n"
+                  f"{rest}"
+              )
           Path("CHANGELOG.md").write_text(changelog.rstrip() + "\n", encoding="utf-8")
 
           readme = Path("README.md").read_text(encoding="utf-8")
-          for old_tag in remove_tags:
-              readme = re.sub(
-                  rf'(?ms)^### {re.escape(old_tag)}\n.*?(?=^### |\Z)',
-                  '',
-                  readme
-              )
           if f"### {tag}\n" not in readme:
               entry = (
                   f"### {tag}\n\n"
@@ -327,16 +312,9 @@ jobs:
           Path("README.md").write_text(readme, encoding="utf-8")
 
           readme_ru = Path("README_RU.md").read_text(encoding="utf-8")
-          for old_tag in remove_tags:
-              readme_ru = re.sub(
-                  rf'(?ms)^### {re.escape(old_tag)}\n.*?(?=^### |\Z)',
-                  '',
-                  readme_ru
-              )
           if f"### {tag}\n" not in readme_ru:
               entry_ru = (
                   f"### {tag}\n\n"
-                  f"{title}\n\n"
                   f"См. [описание релиза](https://github.com/Weegley/Diskprep/releases/tag/{tag}) "
                   f"и файлы для загрузки.\n\n"
               )
@@ -362,22 +340,3 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
-
-      - name: Remove superseded release and tag
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-
-          for OLD_TAG in $REMOVE_RELEASE_TAGS; do
-            RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OLD_TAG" --jq '.id' 2>/dev/null || true)
-
-            if [ -n "$RELEASE_ID" ]; then
-              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
-            fi
-
-            if git ls-remote --exit-code --tags origin "refs/tags/$OLD_TAG" >/dev/null 2>&1; then
-              git push origin ":refs/tags/$OLD_TAG"
-            fi
-          done
