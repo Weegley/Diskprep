@@ -18,6 +18,10 @@ on:
 permissions:
   contents: write
 
+env:
+  REBUILD_SOURCE_SHA: "5bd64c1c529aabe936702c22965efdfcac17135b"
+  REPLACE_RELEASE_TAG: "v1.0.1.4"
+
 # Finish an in-flight build/release before starting the next one.
 concurrency:
   group: diskprep-release
@@ -39,7 +43,7 @@ jobs:
       - name: Check out the exact source being built
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ env.REBUILD_SOURCE_SHA }}
           fetch-depth: 0
 
       - name: Set up Visual Studio 2026 MSBuild
@@ -79,7 +83,7 @@ jobs:
           if ($tagReferences.Count -gt 0) {
               $tagCommit = ($tagReferences[-1] -split '\s+')[0]
 
-              if ($tagCommit -ne $env:GITHUB_SHA) {
+              if ($tagCommit -ne $env:REBUILD_SOURCE_SHA) {
                   throw "Release tag $env:RELEASE_TAG already points to another commit."
               }
 
@@ -251,13 +255,48 @@ jobs:
           name: DiskPrep-release-${{ needs.build.outputs.version }}
           path: release
 
+      - name: Remove superseded release and tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          OLD_TAG="$REPLACE_RELEASE_TAG"
+
+          RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OLD_TAG" --jq '.id' 2>/dev/null || true)
+
+          if [ -n "$RELEASE_ID" ]; then
+            echo "Deleting release $OLD_TAG (id $RELEASE_ID)"
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          else
+            echo "Release $OLD_TAG is already absent."
+          fi
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$OLD_TAG" >/dev/null 2>&1; then
+            echo "Deleting tag $OLD_TAG"
+            git push origin ":refs/tags/$OLD_TAG"
+          else
+            echo "Tag $OLD_TAG is already absent."
+          fi
+
+          if grep -Fqx "## $OLD_TAG" CHANGELOG.md; then
+            awk -v tag="$OLD_TAG" '
+              $0 == "## " tag { skip=1; next }
+              skip && /^## / { skip=0 }
+              !skip { print }
+            ' CHANGELOG.md > CHANGELOG.tmp
+            mv CHANGELOG.tmp CHANGELOG.md
+            echo "Removed obsolete $OLD_TAG section from CHANGELOG.md."
+          fi
+
       - name: Prepare release title, notes, and CHANGELOG
         id: release_meta
         shell: bash
         run: |
           set -euo pipefail
 
-          COMMIT="${{ github.sha }}"
+          COMMIT="${{ env.REBUILD_SOURCE_SHA }}"
           TAG="${{ needs.build.outputs.tag }}"
 
           TITLE=$(git show -s --format='%s' "$COMMIT")
@@ -291,7 +330,7 @@ jobs:
           cat release-notes.md
 
       - name: Commit updated CHANGELOG
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'ci:')) }}
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: rebuild v1.0.1 after release-title fix' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'ci:')) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -309,11 +348,11 @@ jobs:
           fi
 
       - name: Publish GitHub Release
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'ci:')) }}
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: rebuild v1.0.1 after release-title fix' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'ci:')) }}
         uses: softprops/action-gh-release@v3.0.3
         with:
           tag_name: ${{ needs.build.outputs.tag }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ env.REBUILD_SOURCE_SHA }}
           name: "DiskPrep ${{ needs.build.outputs.tag }}"
           body_path: release-notes.md
           files: |
