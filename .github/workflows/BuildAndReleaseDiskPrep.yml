@@ -1,19 +1,11 @@
 name: "Build & Release DiskPrep"
 
-permissions:
-  contents: write
-
-concurrency:
-  group: diskprep-release
-  cancel-in-progress: false
-
 on:
   workflow_dispatch:
   push:
     branches:
       - main
     paths-ignore:
-      - ".github/workflows/BuildAndReleaseDiskPrep.yml"
       - "CHANGELOG.md"
       - "README.md"
       - "README_RU.md"
@@ -23,49 +15,78 @@ on:
       - "LICENSE"
       - ".gitignore"
 
+permissions:
+  contents: write
+
+# Finish an in-flight build/release before starting the next one.
+concurrency:
+  group: diskprep-release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: windows-2025-vs2026
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
 
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
 
     steps:
-      - name: Checkout repository
+      - name: Check out the exact source being built
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
-      - name: Set up MSBuild
-        uses: microsoft/setup-msbuild@v2
+      - name: Set up Visual Studio 2026 MSBuild
+        uses: microsoft/setup-msbuild@v3
+        with:
+          vs-version: "[18.0,19.0)"
+          msbuild-architecture: x64
 
-      - name: Determine release version
+      - name: Determine build version
         id: version
-        shell: pwsh
         run: |
           $baseVersion = (Get-Content "VERSION" -Raw).Trim()
 
           if ($baseVersion -notmatch '^\d+\.\d+\.\d+$') {
-              throw "VERSION must contain exactly x.x.x, for example 1.0.0."
+              throw "VERSION must contain exactly x.x.x, for example 1.0.1."
           }
 
           $version = "$baseVersion.${{ github.run_number }}"
           $tag = "v$version"
 
-          $existing = git ls-remote --tags origin "refs/tags/$tag"
-          if ($existing) {
-              throw "Tag $tag already exists."
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+          Write-Host "Build version: $version"
+          Write-Host "Release tag:  $tag"
+
+      - name: Verify release tag ownership
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $tagReferences = @(git ls-remote --tags origin "refs/tags/$env:RELEASE_TAG" "refs/tags/$env:RELEASE_TAG^{}")
+
+          if ($LASTEXITCODE -ne 0) {
+              throw "Could not verify release tag."
           }
 
-          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if ($tagReferences.Count -gt 0) {
+              $tagCommit = ($tagReferences[-1] -split '\s+')[0]
 
-          Write-Host "Release version: $version"
-          Write-Host "Release tag: $tag"
+              if ($tagCommit -ne $env:GITHUB_SHA) {
+                  throw "Release tag $env:RELEASE_TAG already points to another commit."
+              }
+
+              Write-Host "Existing tag already points to this commit: $env:RELEASE_TAG"
+          }
 
       - name: Stamp version into build workspace
-        shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -104,17 +125,16 @@ jobs:
           Write-Host "Stamped DiskPrep version: $version"
 
       - name: Build Release x86
-        shell: pwsh
-        run: |
-          msbuild "DiskPrep.sln" /m /p:Configuration=Release /p:Platform=x86
+        run: >-
+          msbuild "DiskPrep.sln" /m /nologo
+          /p:Configuration=Release /p:Platform=x86 /p:PlatformToolset=v145
 
       - name: Build Release x64
-        shell: pwsh
-        run: |
-          msbuild "DiskPrep.sln" /m /p:Configuration=Release /p:Platform=x64
+        run: >-
+          msbuild "DiskPrep.sln" /m /nologo
+          /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v145
 
       - name: Verify build outputs
-        shell: pwsh
         run: |
           $files = @(
               "bin\Release\DiskPrep_x86.exe",
@@ -131,8 +151,7 @@ jobs:
                   Format-Table
           }
 
-      - name: Prepare release files
-        shell: pwsh
+      - name: Build Ventoy injection package
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -155,7 +174,6 @@ jobs:
           Copy-Item "bin\Release\DiskPrep_x64.exe" "$stage\DiskPrep\"
 
           $archive = Join-Path $output "DiskPrep_v$($env:VERSION)_VentoyInjection.7z"
-
           $sevenZip = (Get-Command 7z.exe -ErrorAction Stop).Source
 
           Push-Location $stage
@@ -174,8 +192,26 @@ jobs:
               throw "Ventoy injection archive was not created."
           }
 
+          $listing = (& $sevenZip l $archive | Out-String)
+
+          $requiredEntries = @(
+              "VentoyAutoRun.bat",
+              "DiskPrep\LaunchDiskPrep.cmd",
+              "DiskPrep\DiskPrep_x86.exe",
+              "DiskPrep\DiskPrep_x64.exe",
+              "Windows\System32\winpeshl.ini"
+          )
+
+          foreach ($entry in $requiredEntries) {
+              if ($listing -notmatch [regex]::Escape($entry)) {
+                  throw "Ventoy archive is missing: $entry"
+              }
+          }
+
+          Write-Host "Ventoy injection package verified:"
+          Write-Host $archive
+
       - name: Create SHA256SUMS
-        shell: pwsh
         run: |
           $items = Get-ChildItem "release" -File |
               Where-Object { $_.Name -ne "SHA256SUMS.txt" } |
@@ -189,7 +225,7 @@ jobs:
           $lines | Set-Content "release\SHA256SUMS.txt" -Encoding ascii
           Get-Content "release\SHA256SUMS.txt"
 
-      - name: Upload release artifact
+      - name: Upload tested release package
         uses: actions/upload-artifact@v4
         with:
           name: DiskPrep-release-${{ steps.version.outputs.version }}
@@ -199,82 +235,63 @@ jobs:
 
   release:
     needs: build
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'ci:')) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
-      - name: Checkout repository
+      - name: Check out current main for CHANGELOG update
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
-      - name: Download release artifact
+      - name: Download tested release package
         uses: actions/download-artifact@v4
         with:
           name: DiskPrep-release-${{ needs.build.outputs.version }}
           path: release
 
-      - name: Read release metadata from triggering commit
+      - name: Prepare release title, notes, and CHANGELOG
         id: release_meta
         shell: bash
         run: |
           set -euo pipefail
 
           COMMIT="${{ github.sha }}"
-          TITLE=$(git show -s --format='%s' "$COMMIT")
-          BODY=$(git show -s --format='%b' "$COMMIT")
+          TAG="${{ needs.build.outputs.tag }}"
 
-          if [ -z "$TITLE" ]; then
-            TITLE="DiskPrep ${{ needs.build.outputs.tag }}"
+          TITLE=$(git show -s --format='%s' "$COMMIT")
+          git show -s --format='%b' "$COMMIT" > release-notes.md
+
+          if [ -z "$(tr -d '[:space:]' < release-notes.md)" ]; then
+            printf -- '- %s\n' "$TITLE" > release-notes.md
           fi
 
-          {
-            echo "title<<EOF"
-            echo "$TITLE"
-            echo "EOF"
-            echo "body<<EOF"
-            echo "$BODY"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Generate CHANGELOG section
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          TAG="${{ needs.build.outputs.tag }}"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
 
           if grep -Fqx "## $TAG" CHANGELOG.md; then
             echo "CHANGELOG.md already contains $TAG."
-            exit 0
-          fi
-
-          PREVIOUS_TAG=$(git tag --sort=-v:refname | head -n 1 || true)
-
-          if [ -n "$PREVIOUS_TAG" ]; then
-            RANGE="$PREVIOUS_TAG..HEAD"
           else
-            RANGE="HEAD"
+            {
+              printf '# Changelog\n\n'
+              printf '## %s\n\n' "$TAG"
+              printf '### %s\n\n' "$TITLE"
+              cat release-notes.md
+              printf '\n'
+              tail -n +2 CHANGELOG.md | sed '1{/^[[:space:]]*$/d;}'
+            } > CHANGELOG.tmp
+
+            mv CHANGELOG.tmp CHANGELOG.md
           fi
 
-          COMMITS=$(
-            git log "$RANGE" --no-merges --pretty=format:'%s' |
-            grep -v -E '^(docs: update changelog \[bot\]|ci:|build: add base version$)' |
-            awk 'NF && !seen[$0]++ { print "- " $0 }'
-          )
-
-          if [ -z "$COMMITS" ]; then
-            COMMITS="- Release $TAG."
-          fi
-
-          {
-            printf '# Changelog\n\n'
-            printf '## %s\n\n' "$TAG"
-            printf '### Changes\n\n'
-            printf '%s\n\n' "$COMMITS"
-            tail -n +2 CHANGELOG.md | sed '1{/^[[:space:]]*$/d;}'
-          } > CHANGELOG.tmp
-
-          mv CHANGELOG.tmp CHANGELOG.md
+          echo "Release title:"
+          echo "$TITLE"
+          echo
+          echo "Release notes:"
+          cat release-notes.md
 
       - name: Commit updated CHANGELOG
         shell: bash
@@ -289,82 +306,23 @@ jobs:
             echo "CHANGELOG.md is already up to date."
           else
             git commit -m "docs: update changelog [bot]"
+            git pull --rebase origin main
             git push origin HEAD:main
           fi
 
-      - name: Create release tag
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          TAG="${{ needs.build.outputs.tag }}"
-
-          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-            echo "Tag already exists: $TAG"
-            exit 1
-          fi
-
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          git tag -a "$TAG" -m "DiskPrep $TAG"
-          git push origin "$TAG"
-
-      - name: Read CHANGELOG for release
-        id: changelog
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          TAG="${{ needs.build.outputs.tag }}"
-
-          SECTION=$(awk -v tag="$TAG" '
-            $0 == "## " tag { flag=1 }
-            /^## / && $0 != "## " tag && flag { exit }
-            flag { print }
-          ' CHANGELOG.md)
-
-          if [ -z "$SECTION" ]; then
-            SECTION="DiskPrep release $TAG."
-          fi
-
-          {
-            echo "body<<EOF"
-            echo "$SECTION"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Select release notes
-        id: release_notes
-        shell: bash
-        env:
-          COMMIT_BODY: ${{ steps.release_meta.outputs.body }}
-          CHANGELOG_BODY: ${{ steps.changelog.outputs.body }}
-        run: |
-          set -euo pipefail
-
-          if [ -n "$COMMIT_BODY" ]; then
-            NOTES="$COMMIT_BODY"
-          else
-            NOTES="$CHANGELOG_BODY"
-          fi
-
-          {
-            echo "body<<EOF"
-            echo "$NOTES"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3.0.3
         with:
           tag_name: ${{ needs.build.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: ${{ steps.release_meta.outputs.title }}
-          body: ${{ steps.release_notes.outputs.body }}
+          body_path: release-notes.md
           files: |
             release/DiskPrep_x86.exe
             release/DiskPrep_x64.exe
             release/DiskPrep_v${{ needs.build.outputs.version }}_VentoyInjection.7z
             release/SHA256SUMS.txt
           make_latest: true
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
