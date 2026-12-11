@@ -22,7 +22,6 @@ env:
   REBUILD_SOURCE_SHA: "5bd64c1c529aabe936702c22965efdfcac17135b"
   REPLACE_RELEASE_TAG: "v1.0.1.4"
 
-# Finish an in-flight build/release before starting the next one.
 concurrency:
   group: diskprep-release
   cancel-in-progress: false
@@ -40,7 +39,7 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
 
     steps:
-      - name: Check out the exact source being built
+      - name: Check out the exact source being rebuilt
         uses: actions/checkout@v4
         with:
           ref: ${{ env.REBUILD_SOURCE_SHA }}
@@ -70,7 +69,7 @@ jobs:
           Write-Host "Build version: $version"
           Write-Host "Release tag:  $tag"
 
-      - name: Verify release tag ownership
+      - name: Verify new release tag
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
@@ -86,8 +85,6 @@ jobs:
               if ($tagCommit -ne $env:REBUILD_SOURCE_SHA) {
                   throw "Release tag $env:RELEASE_TAG already points to another commit."
               }
-
-              Write-Host "Existing tag already points to this commit: $env:RELEASE_TAG"
           }
 
       - name: Stamp version into build workspace
@@ -126,8 +123,6 @@ jobs:
 
           [IO.File]::WriteAllText($manifestPath, $manifest, $utf8NoBom)
 
-          Write-Host "Stamped DiskPrep version: $version"
-
       - name: Build Release x86
         run: >-
           msbuild "DiskPrep.sln" /m /nologo
@@ -149,13 +144,9 @@ jobs:
               if (-not (Test-Path $file)) {
                   throw "Expected build output not found: $file"
               }
-
-              Get-Item $file |
-                  Select-Object Name, Length, LastWriteTime |
-                  Format-Table
           }
 
-      - name: Build Ventoy injection package
+      - name: Build and verify Ventoy injection package
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -183,7 +174,6 @@ jobs:
           Push-Location $stage
           try {
               & $sevenZip a -t7z -mx=9 $archive "*"
-
               if ($LASTEXITCODE -ne 0) {
                   throw "7-Zip failed with exit code $LASTEXITCODE"
               }
@@ -192,28 +182,19 @@ jobs:
               Pop-Location
           }
 
-          if (-not (Test-Path $archive)) {
-              throw "Ventoy injection archive was not created."
-          }
-
           $listing = (& $sevenZip l $archive | Out-String)
 
-          $requiredEntries = @(
+          foreach ($entry in @(
               "VentoyAutoRun.bat",
               "DiskPrep\LaunchDiskPrep.cmd",
               "DiskPrep\DiskPrep_x86.exe",
               "DiskPrep\DiskPrep_x64.exe",
               "Windows\System32\winpeshl.ini"
-          )
-
-          foreach ($entry in $requiredEntries) {
+          )) {
               if ($listing -notmatch [regex]::Escape($entry)) {
                   throw "Ventoy archive is missing: $entry"
               }
           }
-
-          Write-Host "Ventoy injection package verified:"
-          Write-Host $archive
 
       - name: Create SHA256SUMS
         run: |
@@ -227,7 +208,6 @@ jobs:
           }
 
           $lines | Set-Content "release\SHA256SUMS.txt" -Encoding ascii
-          Get-Content "release\SHA256SUMS.txt"
 
       - name: Upload tested release package
         uses: actions/upload-artifact@v4
@@ -243,7 +223,7 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Check out current main for CHANGELOG update
+      - name: Check out current main
         uses: actions/checkout@v4
         with:
           ref: main
@@ -255,42 +235,7 @@ jobs:
           name: DiskPrep-release-${{ needs.build.outputs.version }}
           path: release
 
-      - name: Remove superseded release and tag
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-
-          OLD_TAG="$REPLACE_RELEASE_TAG"
-
-          RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OLD_TAG" --jq '.id' 2>/dev/null || true)
-
-          if [ -n "$RELEASE_ID" ]; then
-            echo "Deleting release $OLD_TAG (id $RELEASE_ID)"
-            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
-          else
-            echo "Release $OLD_TAG is already absent."
-          fi
-
-          if git ls-remote --exit-code --tags origin "refs/tags/$OLD_TAG" >/dev/null 2>&1; then
-            echo "Deleting tag $OLD_TAG"
-            git push origin ":refs/tags/$OLD_TAG"
-          else
-            echo "Tag $OLD_TAG is already absent."
-          fi
-
-          if grep -Fqx "## $OLD_TAG" CHANGELOG.md; then
-            awk -v tag="$OLD_TAG" '
-              $0 == "## " tag { skip=1; next }
-              skip && /^## / { skip=0 }
-              !skip { print }
-            ' CHANGELOG.md > CHANGELOG.tmp
-            mv CHANGELOG.tmp CHANGELOG.md
-            echo "Removed obsolete $OLD_TAG section from CHANGELOG.md."
-          fi
-
-      - name: Prepare release title, notes, and CHANGELOG
+      - name: Prepare release notes and documentation
         id: release_meta
         shell: bash
         run: |
@@ -298,57 +243,85 @@ jobs:
 
           COMMIT="${{ env.REBUILD_SOURCE_SHA }}"
           TAG="${{ needs.build.outputs.tag }}"
+          OLD_TAG="$REPLACE_RELEASE_TAG"
 
           TITLE=$(git show -s --format='%s' "$COMMIT")
-          git show -s --format='%b' "$COMMIT" > release-notes.md
+          git show -s --format='%b' "$COMMIT" > commit-body.md
 
-          if [ -z "$(tr -d '[:space:]' < release-notes.md)" ]; then
-            printf -- '- %s\n' "$TITLE" > release-notes.md
-          fi
+          {
+            printf '## %s\n\n' "$TITLE"
+            if [ -n "$(tr -d '[:space:]' < commit-body.md)" ]; then
+              cat commit-body.md
+            else
+              printf -- '- %s\n' "$TITLE"
+            fi
+          } > release-notes.md
 
           echo "title=$TITLE" >> "$GITHUB_OUTPUT"
 
-          if grep -Fqx "## $TAG" CHANGELOG.md; then
-            echo "CHANGELOG.md already contains $TAG."
-          else
-            {
-              printf '# Changelog\n\n'
-              printf '## %s\n\n' "$TAG"
-              printf '### %s\n\n' "$TITLE"
-              cat release-notes.md
-              printf '\n'
-              tail -n +2 CHANGELOG.md | sed '1{/^[[:space:]]*$/d;}'
-            } > CHANGELOG.tmp
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
 
-            mv CHANGELOG.tmp CHANGELOG.md
-          fi
+          tag = os.environ["NEW_TAG"]
+          old_tag = os.environ["OLD_TAG"]
+          title = os.environ["RELEASE_TITLE"]
+          notes = Path("release-notes.md").read_text(encoding="utf-8").strip()
 
-          echo "Release title:"
-          echo "$TITLE"
-          echo
-          echo "Release notes:"
-          cat release-notes.md
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          changelog = re.sub(
+              rf'(?ms)^## {re.escape(old_tag)}\n.*?(?=^## |\Z)',
+              '',
+              changelog
+          )
+          if f"## {tag}\n" not in changelog:
+              rest = changelog.split("\n", 1)[1].lstrip("\n")
+              changelog = f"# Changelog\n\n## {tag}\n\n{notes}\n\n{rest}"
+          Path("CHANGELOG.md").write_text(changelog.rstrip() + "\n", encoding="utf-8")
 
-      - name: Commit updated CHANGELOG
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: rebuild v1.0.1 after release-title fix' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'ci:')) }}
+          readme = Path("README.md").read_text(encoding="utf-8")
+          if f"### {tag}\n" not in readme:
+              entry = (
+                  f"### {tag}\n\n"
+                  f"{title}\n\n"
+                  f"See [GitHub Release](https://github.com/Weegley/Diskprep/releases/tag/{tag}) "
+                  f"for release notes and downloads.\n\n"
+              )
+              readme = readme.replace("## Version history\n\n", "## Version history\n\n" + entry, 1)
+          Path("README.md").write_text(readme, encoding="utf-8")
+
+          readme_ru = Path("README_RU.md").read_text(encoding="utf-8")
+          if f"### {tag}\n" not in readme_ru:
+              entry_ru = (
+                  f"### {tag}\n\n"
+                  f"{title}\n\n"
+                  f"См. [описание релиза](https://github.com/Weegley/Diskprep/releases/tag/{tag}) "
+                  f"и файлы для загрузки.\n\n"
+              )
+              readme_ru = readme_ru.replace("## История версий\n\n", "## История версий\n\n" + entry_ru, 1)
+          Path("README_RU.md").write_text(readme_ru, encoding="utf-8")
+          PY
+        env:
+          NEW_TAG: ${{ needs.build.outputs.tag }}
+          OLD_TAG: ${{ env.REPLACE_RELEASE_TAG }}
+          RELEASE_TITLE: ${{ steps.release_meta.outputs.title }}
+
+      - name: Commit documentation update
         shell: bash
         run: |
           set -euo pipefail
 
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add CHANGELOG.md
+          git add CHANGELOG.md README.md README_RU.md
 
-          if git diff --cached --quiet; then
-            echo "CHANGELOG.md is already up to date."
-          else
-            git commit -m "docs: update changelog [bot]"
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: update release history [bot]"
             git pull --rebase origin main
             git push origin HEAD:main
           fi
 
-      - name: Publish GitHub Release
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: rebuild v1.0.1 after release-title fix' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'ci:')) }}
+      - name: Publish corrected GitHub Release
         uses: softprops/action-gh-release@v3.0.3
         with:
           tag_name: ${{ needs.build.outputs.tag }}
@@ -364,3 +337,21 @@ jobs:
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Remove superseded release and tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          OLD_TAG="$REPLACE_RELEASE_TAG"
+          RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OLD_TAG" --jq '.id' 2>/dev/null || true)
+
+          if [ -n "$RELEASE_ID" ]; then
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          fi
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$OLD_TAG" >/dev/null 2>&1; then
+            git push origin ":refs/tags/$OLD_TAG"
+          fi
