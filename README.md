@@ -1,6 +1,6 @@
 Русская версия: [README_RU.md](README_RU.md)
 
-# DiskPrep v1.0
+# DiskPrep
 
 A standalone DiskPart GUI and Windows Setup disk preparation helper for WinPE, with optional `/winsetup` target selection and Ventoy integration.
 
@@ -163,7 +163,7 @@ Both Release configurations use the static C/C++ runtime.
 - Native x86 and x64 builds are required; there is no single native C++ “AnyCPU” binary for both WinPE architectures.
 - Destructive operations should be tested on disposable media/VMs before use on valuable data.
 
-DiskPart output follows the language of the current Windows/WinPE environment. DiskPrep v1.0 UI is English-only.
+DiskPart output follows the language of the current Windows/WinPE environment. DiskPrep UI is English-only.
 
 ## Version history
 
