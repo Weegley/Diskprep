@@ -19,8 +19,8 @@ permissions:
   contents: write
 
 env:
-  REBUILD_SOURCE_SHA: "5bd64c1c529aabe936702c22965efdfcac17135b"
-  REPLACE_RELEASE_TAG: "v1.0.1.4"
+  RELEASE_NOTES_SOURCE_SHA: "5bd64c1c529aabe936702c22965efdfcac17135b"
+  REMOVE_RELEASE_TAGS: "v1.0.1.4 v1.0.1.9 v1.0.1.10"
 
 concurrency:
   group: diskprep-release
@@ -42,7 +42,7 @@ jobs:
       - name: Check out the exact source being rebuilt
         uses: actions/checkout@v4
         with:
-          ref: ${{ env.REBUILD_SOURCE_SHA }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Set up Visual Studio 2026 MSBuild
@@ -82,7 +82,7 @@ jobs:
           if ($tagReferences.Count -gt 0) {
               $tagCommit = ($tagReferences[-1] -split '\s+')[0]
 
-              if ($tagCommit -ne $env:REBUILD_SOURCE_SHA) {
+              if ($tagCommit -ne $env:GITHUB_SHA) {
                   throw "Release tag $env:RELEASE_TAG already points to another commit."
               }
           }
@@ -238,7 +238,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          COMMIT="${{ env.REBUILD_SOURCE_SHA }}"
+          COMMIT="${{ env.RELEASE_NOTES_SOURCE_SHA }}"
           TITLE=$(git show -s --format='%s' "$COMMIT")
           git show -s --format='%b' "$COMMIT" > commit-body.md
 
@@ -260,7 +260,7 @@ jobs:
         uses: softprops/action-gh-release@v3.0.3
         with:
           tag_name: ${{ needs.build.outputs.tag }}
-          target_commitish: ${{ env.REBUILD_SOURCE_SHA }}
+          target_commitish: ${{ github.sha }}
           name: "DiskPrep ${{ needs.build.outputs.tag }}"
           body_path: release-notes.md
           files: |
@@ -279,7 +279,7 @@ jobs:
           set -euo pipefail
 
           export NEW_TAG="${{ needs.build.outputs.tag }}"
-          export OLD_TAG="$REPLACE_RELEASE_TAG"
+          export REMOVE_TAGS="$REMOVE_RELEASE_TAGS"
           export RELEASE_TITLE="$(cat release-title.txt)"
 
           python3 - <<'PY'
@@ -287,16 +287,17 @@ jobs:
           import os, re
 
           tag = os.environ["NEW_TAG"]
-          old_tag = os.environ["OLD_TAG"]
+          remove_tags = os.environ["REMOVE_TAGS"].split()
           title = os.environ["RELEASE_TITLE"]
           notes = Path("release-notes.md").read_text(encoding="utf-8").strip()
 
           changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
-          changelog = re.sub(
-              rf'(?ms)^## {re.escape(old_tag)}\n.*?(?=^## |\Z)',
-              '',
-              changelog
-          )
+          for old_tag in remove_tags:
+              changelog = re.sub(
+                  rf'(?ms)^## {re.escape(old_tag)}\n.*?(?=^## |\Z)',
+                  '',
+                  changelog
+              )
 
           if f"## {tag}\n" not in changelog:
               rest = changelog.split("\n", 1)[1].lstrip("\n")
@@ -305,6 +306,12 @@ jobs:
           Path("CHANGELOG.md").write_text(changelog.rstrip() + "\n", encoding="utf-8")
 
           readme = Path("README.md").read_text(encoding="utf-8")
+          for old_tag in remove_tags:
+              readme = re.sub(
+                  rf'(?ms)^### {re.escape(old_tag)}\n.*?(?=^### |\Z)',
+                  '',
+                  readme
+              )
           if f"### {tag}\n" not in readme:
               entry = (
                   f"### {tag}\n\n"
@@ -320,6 +327,12 @@ jobs:
           Path("README.md").write_text(readme, encoding="utf-8")
 
           readme_ru = Path("README_RU.md").read_text(encoding="utf-8")
+          for old_tag in remove_tags:
+              readme_ru = re.sub(
+                  rf'(?ms)^### {re.escape(old_tag)}\n.*?(?=^### |\Z)',
+                  '',
+                  readme_ru
+              )
           if f"### {tag}\n" not in readme_ru:
               entry_ru = (
                   f"### {tag}\n\n"
@@ -357,13 +370,14 @@ jobs:
         run: |
           set -euo pipefail
 
-          OLD_TAG="$REPLACE_RELEASE_TAG"
-          RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OLD_TAG" --jq '.id' 2>/dev/null || true)
+          for OLD_TAG in $REMOVE_RELEASE_TAGS; do
+            RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OLD_TAG" --jq '.id' 2>/dev/null || true)
 
-          if [ -n "$RELEASE_ID" ]; then
-            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
-          fi
+            if [ -n "$RELEASE_ID" ]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+            fi
 
-          if git ls-remote --exit-code --tags origin "refs/tags/$OLD_TAG" >/dev/null 2>&1; then
-            git push origin ":refs/tags/$OLD_TAG"
-          fi
+            if git ls-remote --exit-code --tags origin "refs/tags/$OLD_TAG" >/dev/null 2>&1; then
+              git push origin ":refs/tags/$OLD_TAG"
+            fi
+          done
