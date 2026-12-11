@@ -29,8 +29,8 @@ jobs:
     runs-on: windows-2025-vs2026
 
     outputs:
-      version: \${{ steps.version.outputs.version }}
-      tag: \${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
 
     steps:
       - name: Checkout repository
@@ -51,7 +51,7 @@ jobs:
               throw "VERSION must contain exactly x.x.x, for example 1.0.0."
           }
 
-          $version = "$baseVersion.\${{ github.run_number }}"
+          $version = "$baseVersion.${{ github.run_number }}"
           $tag = "v$version"
 
           $existing = git ls-remote --tags origin "refs/tags/$tag"
@@ -68,7 +68,7 @@ jobs:
       - name: Stamp version into build workspace
         shell: pwsh
         env:
-          VERSION: \${{ steps.version.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           $version = $env:VERSION
           $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -135,7 +135,7 @@ jobs:
       - name: Prepare release files
         shell: pwsh
         env:
-          VERSION: \${{ steps.version.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           $output = Join-Path $PWD "release"
           $stage = Join-Path $PWD "release-staging"
@@ -193,7 +193,7 @@ jobs:
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DiskPrep-release-\${{ steps.version.outputs.version }}
+          name: DiskPrep-release-${{ steps.version.outputs.version }}
           path: release/*
           if-no-files-found: error
           retention-days: 30
@@ -212,7 +212,7 @@ jobs:
       - name: Download release artifact
         uses: actions/download-artifact@v4
         with:
-          name: DiskPrep-release-\${{ needs.build.outputs.version }}
+          name: DiskPrep-release-${{ needs.build.outputs.version }}
           path: release
 
       - name: Generate CHANGELOG section
@@ -220,7 +220,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          TAG="\${{ needs.build.outputs.tag }}"
+          TAG="${{ needs.build.outputs.tag }}"
 
           if grep -Fqx "## $TAG" CHANGELOG.md; then
             echo "CHANGELOG.md already contains $TAG."
@@ -276,7 +276,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          TAG="\${{ needs.build.outputs.tag }}"
+          TAG="${{ needs.build.outputs.tag }}"
 
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
             echo "Tag already exists: $TAG"
@@ -294,7 +294,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          TAG="\${{ needs.build.outputs.tag }}"
+          TAG="${{ needs.build.outputs.tag }}"
 
           SECTION=$(awk -v tag="$TAG" '
             $0 == "## " tag { flag=1 }
@@ -315,14 +315,14 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: \${{ needs.build.outputs.tag }}
-          name: "DiskPrep \${{ needs.build.outputs.tag }}"
-          body: \${{ steps.changelog.outputs.body }}
+          tag_name: ${{ needs.build.outputs.tag }}
+          name: "DiskPrep ${{ needs.build.outputs.tag }}"
+          body: ${{ steps.changelog.outputs.body }}
           files: |
             release/DiskPrep_x86.exe
             release/DiskPrep_x64.exe
-            release/DiskPrep_v\${{ needs.build.outputs.version }}_VentoyInjection.7z
+            release/DiskPrep_v${{ needs.build.outputs.version }}_VentoyInjection.7z
             release/SHA256SUMS.txt
           make_latest: true
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
