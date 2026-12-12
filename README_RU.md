@@ -10,7 +10,7 @@ DiskPrep — бесплатная программа с открытым исх�
 
 DiskPrep намеренно сделан небольшим: он предоставляет типичные операции подготовки диска через нативный Win32-интерфейс, предупреждает о рискованных или несовместимых вариантах и оставляет окончательное решение за пользователем.
 
-<img alt="DiskPrep — графическая карта разделов GPT, EFI, MSR, NTFS и Recovery" src="https://github.com/user-attachments/assets/053b5c21-a551-41a3-8b59-eb12c13a1be0" />
+<img alt="DiskPrep — графическая карта разделов GPT, EFI, MSR, NTFS и Recovery" src="https://github.com/user-attachments/assets/42d6ca6b-f0b9-4756-9e11-3737a5e25325" />
 
 
 ## Устройство
