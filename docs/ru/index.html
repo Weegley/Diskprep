@@ -1,3 +1,88 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DiskPrep — графическая оболочка DiskPart для WinPE и установки Windows</title><meta name="description" content="Бесплатная программа с открытым кодом для разметки дисков в Windows PE. Создание, форматирование и изменение разделов GPT/MBR, подготовка к установке Windows и интеграция с Ventoy."><link rel="canonical" href="https://weegley.github.io/Diskprep/ru/"><link rel="alternate" hreflang="en" href="https://weegley.github.io/Diskprep/"><link rel="alternate" hreflang="ru" href="https://weegley.github.io/Diskprep/ru/"><link rel="alternate" hreflang="x-default" href="https://weegley.github.io/Diskprep/"><meta property="og:type" content="website"><meta property="og:title" content="DiskPrep — графическая оболочка DiskPart для WinPE и установки Windows"><meta property="og:description" content="Бесплатная программа с открытым кодом для разметки дисков в Windows PE. Создание, форматирование и изменение разделов GPT/MBR, подготовка к установке Windows и интеграция с Ventoy."><meta property="og:url" content="https://weegley.github.io/Diskprep/ru/"><link rel="stylesheet" href="../style.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DiskPrep","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows PE, Windows","description":"Бесплатная программа с открытым кодом для разметки дисков в Windows PE. Создание, форматирование и изменение разделов GPT/MBR, подготовка к установке Windows и интеграция с Ventoy.","url":"https://weegley.github.io/Diskprep/ru/","downloadUrl":"https://github.com/Weegley/Diskprep/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script></head>
-<body><nav><strong>DiskPrep</strong><a href="https://weegley.github.io/Diskprep/" hreflang="en">English</a></nav><main><header class="hero"><div class="eyebrow">Открытый код · Без установки · x86 / x64</div><h1>DiskPrep — графическая оболочка DiskPart для WinPE и установки Windows</h1><p class="lead">Подготовка дисков к установке Windows через графический интерфейс Microsoft DiskPart. DiskPrep работает в Windows PE и Windows Setup без установки и зависимости от .NET.</p><div class="actions"><a class="button primary" href="https://github.com/Weegley/Diskprep/releases/latest">Скачать последнюю версию</a><a class="button" href="https://github.com/Weegley/Diskprep">Исходный код</a><a class="button" href="https://github.com/Weegley/Diskprep/blob/main/README_RU.md">Полная документация</a></div><figure><img src="../screenshot.webp" onerror="this.onerror=null;this.src='https://github.com/user-attachments/assets/053b5c21-a551-41a3-8b59-eb12c13a1be0'" width="782" height="591" alt="Графическая карта разделов и инструменты разметки DiskPrep (скриншот интерфейса)."><figcaption>Графическая карта разделов и инструменты разметки DiskPrep (скриншот интерфейса).</figcaption></figure></header><section><h2>Возможности разметки дисков</h2><div class="grid"><article class="card"><h3>Подготовка GPT / MBR</h3><p>Создание разделов Windows для UEFI/GPT и Legacy BIOS/MBR. Создание обычных разделов данных без дополнительных служебных разделов.</p></article><article class="card"><h3>Управление разделами</h3><p>Создание, удаление и форматирование NTFS, FAT32 и exFAT; расширение и сжатие поддерживаемых разделов NTFS; изменение меток.</p></article><article class="card"><h3>Портативная утилита для WinPE</h3><p>Нативные x86 и x64 версии, предупреждения о совместимости с режимом загрузки и диагностические журналы.</p></article></div></section><section class="card"><h2>Установка Windows и файл ответов</h2><p>Дополнительный режим <code>/winsetup</code> включает кнопку <strong>Install Windows here</strong> для базового раздела NTFS. DiskPrep подготавливает файл ответов с DiskID и PartitionID до обработки отдельного Autounattend.xml установщиком Windows.</p><h2>Интеграция с Ventoy</h2><p>Готовый архив Ventoy Injection доступен в последнем релизе и запускает DiskPrep перед setup.exe. Для автономной работы Ventoy не требуется.</p></section><p class="warning">DiskPrep не является полноценным менеджером разделов. Разрушительные операции могут уничтожить данные. Сначала проверяйте их на тестовых носителях или в виртуальной машине. Интерфейс программы на английском языке.</p></main><footer><a href="https://github.com/Weegley/Diskprep/blob/main/CHANGELOG.md">История изменений и релизы</a> · <a href="https://github.com/Weegley/Diskprep/releases">GitHub Releases</a></footer></body></html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DiskPrep — графическая оболочка DiskPart для WinPE и установки Windows</title>
+  <meta name="description" content="Бесплатная программа с открытым кодом для разметки дисков в Windows PE. Создание, форматирование и изменение разделов GPT/MBR, подготовка к установке Windows и интеграция с Ventoy.">
+  <link rel="canonical" href="https://weegley.github.io/Diskprep/ru/">
+  <link rel="alternate" hreflang="en" href="https://weegley.github.io/Diskprep/">
+  <link rel="alternate" hreflang="ru" href="https://weegley.github.io/Diskprep/ru/">
+  <link rel="alternate" hreflang="x-default" href="https://weegley.github.io/Diskprep/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DiskPrep">
+  <meta property="og:title" content="DiskPrep — графическая оболочка DiskPart для WinPE и установки Windows">
+  <meta property="og:description" content="Бесплатная программа с открытым кодом для разметки дисков в Windows PE. Создание, форматирование и изменение разделов GPT/MBR, подготовка к установке Windows и интеграция с Ventoy.">
+  <meta property="og:url" content="https://weegley.github.io/Diskprep/ru/">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://weegley.github.io/Diskprep/screenshot.webp">
+  <meta property="og:image:alt" content="Окно DiskPrep с графической картой разделов GPT и инструментами разметки">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DiskPrep — графическая оболочка DiskPart для WinPE и установки Windows">
+  <meta name="twitter:description" content="Бесплатная программа с открытым кодом для разметки дисков в Windows PE. Создание, форматирование и изменение разделов GPT/MBR, подготовка к установке Windows и интеграция с Ventoy.">
+  <meta name="twitter:image" content="https://weegley.github.io/Diskprep/screenshot.webp">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="stylesheet" href="../style.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "DiskPrep",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows PE, Windows",
+  "description": "Бесплатная программа с открытым кодом для разметки дисков в Windows PE. Создание, форматирование и изменение разделов GPT/MBR, подготовка к установке Windows и интеграция с Ventoy.",
+  "url": "https://weegley.github.io/Diskprep/ru/",
+  "sameAs": "https://github.com/Weegley/Diskprep",
+  "downloadUrl": "https://github.com/Weegley/Diskprep/releases/latest",
+  "screenshot": "https://weegley.github.io/Diskprep/screenshot.webp",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <header class="site-header wrap">
+    <a class="brand" href="./"><img src="../icon.svg" width="32" height="32" alt="">DiskPrep</a>
+    <nav aria-label="Основная навигация"><a href="#workflow">Как пользоваться</a><a href="#features">Возможности</a><a class="language" href="../" lang="en" hreflang="en">English <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="intro-title">
+      <div class="hero-copy">
+        <p class="eyebrow">WinPE · Бесплатно · Open source</p>
+        <h1 id="intro-title">DiskPrep <span>Разметка дисков без командной строки.</span></h1>
+        <p class="lead">Выберите диск. Подготовьте разделы. Укажите, куда установить Windows.</p>
+        <p>DiskPrep — портативная нативная Win32-оболочка Microsoft DiskPart для Windows PE и программы установки Windows.</p>
+        <div class="actions"><a class="button primary" href="https://github.com/Weegley/Diskprep/releases/latest">Скачать последнюю версию <span aria-hidden="true">↓</span></a><a class="button" href="https://github.com/Weegley/Diskprep">Исходный код <span aria-hidden="true">↗</span></a></div>
+        <p class="download-note">Нативные x86 / x64 · Без установки · Без .NET</p>
+      </div>
+      <figure class="app-preview"><img src="../screenshot.webp" width="782" height="591" fetchpriority="high" alt="Окно DiskPrep с графической картой разделов GPT и инструментами разметки"><figcaption>Настоящее окно DiskPrep. Интерфейс — на английском.</figcaption></figure>
+    </section>
+    <div class="highlights"><p><strong>Нативная и портативная</strong><span>Без внешних runtime-зависимостей.</span></p><p><strong>GPT и MBR</strong><span>Разметка для UEFI и Legacy BIOS.</span></p><p><strong>Для установки Windows</strong><span>Выбор целевого раздела и интеграция с Ventoy.</span></p></div>
+    <section id="workflow" class="section" aria-labelledby="workflow-title">
+      <p class="eyebrow">От диска к установке</p><h2 id="workflow-title">Три шага для подготовки диска.</h2>
+      <ol class="steps"><li><span class="step-number" aria-hidden="true">01</span><h3>Выберите диск</h3><p>Посмотрите физический диск, карту разделов и отдельные области свободного места.</p></li><li><span class="step-number" aria-hidden="true">02</span><h3>Подготовьте разметку</h3><p>Создайте разделы Windows или данных, отформатируйте или измените размер поддерживаемых томов.</p></li><li><span class="step-number" aria-hidden="true">03</span><h3>Укажите цель установки</h3><p>В режиме /winsetup выберите нужный раздел NTFS до начала обработки внешнего файла ответов установщиком Windows.</p></li></ol>
+    </section>
+    <section id="features" class="section" aria-labelledby="features-title">
+      <p class="eyebrow">Небольшая утилита. Необходимые инструменты.</p><h2 id="features-title">DiskPart с графическим интерфейсом.</h2>
+      <div class="features"><article><h3>Наглядная карта разделов</h3><p>Диски GPT, MBR и RAW, типы разделов, размеры, смещения и нераспределённое пространство.</p></article><article><h3>Разметка для Windows</h3><p>Создание EFI, MSR, Windows и необязательного Recovery для GPT либо System Reserved и Windows для MBR.</p></article><article><h3>Основные операции с разделами</h3><p>Создание разделов данных, быстрое форматирование NTFS, FAT32 и exFAT, изменение меток, удаление и изменение размера поддерживаемых NTFS-разделов.</p></article><article><h3>Проверка режима загрузки</h3><p>Предупреждения о совместимости GPT/MBR. Очистка и конвертация выполняются с учётом ограничений DiskPart. Доступны журналы сеансов.</p></article></div>
+    </section>
+    <section class="section formats" aria-labelledby="formats-title">
+      <div><p class="eyebrow">Нативная утилита Windows</p><h2 id="formats-title">Создана для Windows PE.</h2><p>Используйте DiskPrep самостоятельно или интегрируйте в процесс установки Windows.</p></div>
+      <table><tbody><tr><th scope="row">Архитектура</th><td>x86 / x64</td></tr><tr><th scope="row">Разметка дисков</th><td>GPT / UEFI, MBR / Legacy BIOS, RAW</td></tr><tr><th scope="row">Файловые системы</th><td>NTFS, FAT32, exFAT</td></tr><tr><th scope="row">Среда выполнения</th><td>Нативный Win32 C++ · Без .NET</td></tr></tbody></table>
+    </section>
+    <section class="section faq" aria-labelledby="faq-title">
+      <div><p class="eyebrow">Перед скачиванием</p><h2 id="faq-title">Несколько полезных деталей.</h2></div>
+      <div><details><summary>Нужно устанавливать DiskPrep?</summary><p>Нет. Скачайте исполняемый файл для архитектуры вашей WinPE и запустите его.</p></details><details><summary>Как работает /winsetup?</summary><p>Режим добавляет кнопку Install Windows here для выбранного базового NTFS-раздела. DiskPrep создаёт файл ответов или изменяет его копию, указывая DiskID и PartitionID. Используйте режим до обработки отдельного Autounattend.xml установщиком.</p></details><details><summary>Можно использовать с Ventoy?</summary><p>Да. В последнем релизе доступен необязательный архив Ventoy Injection для запуска DiskPrep перед setup.exe. Для автономной работы Ventoy не нужен.</p></details><details><summary>Можно перемещать или клонировать разделы?</summary><p>Нет. Это не полноценный менеджер разделов. Изменение размера подчиняется ограничениям DiskPart. Разрушительные операции могут уничтожить данные: сначала проверяйте их на тестовых носителях или в виртуальной машине.</p></details><details><summary>Где прочитать документацию?</summary><p>В <a href='https://github.com/Weegley/Diskprep/blob/main/README_RU.md'>README на русском</a> описаны сценарии работы, ограничения файлов ответов и сборка. Изменения перечислены в <a href='https://github.com/Weegley/Diskprep/blob/main/CHANGELOG.md'>истории версий</a>.</p></details></div>
+    </section>
+    <section class="download-banner" aria-labelledby="download-title"><div><h2 id="download-title">Готовы подготовить диск?</h2><p>Скачайте свежую сборку x86 или x64 и необязательный архив Ventoy.</p></div><a class="button primary" href="https://github.com/Weegley/Diskprep/releases/latest">Скачать последнюю версию <span aria-hidden="true">↓</span></a></section>
+  </main>
+  <footer class="site-footer wrap"><span>DiskPrep · Бесплатно и с открытым кодом</span><div><a href="https://github.com/Weegley/Diskprep">GitHub</a><a href="https://github.com/Weegley/Diskprep/releases">Релизы</a><a href="https://github.com/Weegley/Diskprep/blob/main/README_RU.md">Документация</a><a href="../" lang="en" hreflang="en">English</a></div></footer>
+</body>
+</html>

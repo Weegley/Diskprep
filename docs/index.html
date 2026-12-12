@@ -1,3 +1,88 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DiskPrep — DiskPart GUI for WinPE and Windows Setup</title><meta name="description" content="Free open-source DiskPart GUI for Windows PE and Windows Setup. Create, format and resize GPT/MBR partitions, prepare Windows installation disks and use optional Ventoy integration."><link rel="canonical" href="https://weegley.github.io/Diskprep/"><link rel="alternate" hreflang="en" href="https://weegley.github.io/Diskprep/"><link rel="alternate" hreflang="ru" href="https://weegley.github.io/Diskprep/ru/"><link rel="alternate" hreflang="x-default" href="https://weegley.github.io/Diskprep/"><meta property="og:type" content="website"><meta property="og:title" content="DiskPrep — DiskPart GUI for WinPE and Windows Setup"><meta property="og:description" content="Free open-source DiskPart GUI for Windows PE and Windows Setup. Create, format and resize GPT/MBR partitions, prepare Windows installation disks and use optional Ventoy integration."><meta property="og:url" content="https://weegley.github.io/Diskprep/"><link rel="stylesheet" href="style.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DiskPrep","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows PE, Windows","description":"Free open-source DiskPart GUI for Windows PE and Windows Setup. Create, format and resize GPT/MBR partitions, prepare Windows installation disks and use optional Ventoy integration.","url":"https://weegley.github.io/Diskprep/","downloadUrl":"https://github.com/Weegley/Diskprep/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script></head>
-<body><nav><strong>DiskPrep</strong><a href="https://weegley.github.io/Diskprep/ru/" hreflang="ru">Русский</a></nav><main><header class="hero"><div class="eyebrow">Open source · Portable · x86 / x64</div><h1>DiskPrep — DiskPart GUI for WinPE and Windows Setup</h1><p class="lead">Prepare disks for Windows installation using a native graphical interface for Microsoft DiskPart. DiskPrep runs in Windows PE and Windows Setup without requiring .NET or installation.</p><div class="actions"><a class="button primary" href="https://github.com/Weegley/Diskprep/releases/latest">Download latest release</a><a class="button" href="https://github.com/Weegley/Diskprep">Source code</a><a class="button" href="https://github.com/Weegley/Diskprep/blob/main/README.md">Full documentation</a></div><figure><img src="screenshot.webp" onerror="this.onerror=null;this.src='https://github.com/user-attachments/assets/053b5c21-a551-41a3-8b59-eb12c13a1be0'" width="782" height="591" alt="DiskPrep graphical partition map and disk preparation controls (interface screenshot)."><figcaption>DiskPrep graphical partition map and disk preparation controls (interface screenshot).</figcaption></figure></header><section><h2>Disk partitioning features</h2><div class="grid"><article class="card"><h3>GPT / MBR disk preparation</h3><p>Create Windows layouts for UEFI/GPT or Legacy BIOS/MBR. Create ordinary data partitions without adding Windows service partitions.</p></article><article class="card"><h3>Partition management</h3><p>Create, delete and format NTFS, FAT32 or exFAT partitions. Extend and shrink supported NTFS partitions and edit volume labels.</p></article><article class="card"><h3>Portable WinPE utility</h3><p>Native x86 and x64 executables, firmware-aware warnings and per-session diagnostic logs.</p></article></div></section><section class="card"><h2>Windows Setup and unattended installation</h2><p>Optional <code>/winsetup</code> mode enables <strong>Install Windows here</strong> for an NTFS basic-data partition. DiskPrep prepares an answer file with explicit DiskID and PartitionID before Windows Setup processes a separate Autounattend.xml.</p><h2>Ventoy integration</h2><p>Use the optional ready-to-use Ventoy injection archive from the latest release to launch DiskPrep before setup.exe. Ventoy is not required for standalone operation.</p></section><p class="warning">DiskPrep is not a full partition manager. Destructive operations can erase data. Test on disposable media or a virtual machine first. The interface is English-only.</p></main><footer><a href="https://github.com/Weegley/Diskprep/blob/main/CHANGELOG.md">Changelog and release history</a> · <a href="https://github.com/Weegley/Diskprep/releases">GitHub Releases</a></footer></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DiskPrep — DiskPart GUI for WinPE and Windows Setup</title>
+  <meta name="description" content="Free, open-source DiskPart GUI for Windows PE and Windows Setup. Prepare GPT and MBR disks, create and resize partitions, and integrate with Ventoy.">
+  <link rel="canonical" href="https://weegley.github.io/Diskprep/">
+  <link rel="alternate" hreflang="en" href="https://weegley.github.io/Diskprep/">
+  <link rel="alternate" hreflang="ru" href="https://weegley.github.io/Diskprep/ru/">
+  <link rel="alternate" hreflang="x-default" href="https://weegley.github.io/Diskprep/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DiskPrep">
+  <meta property="og:title" content="DiskPrep — DiskPart GUI for WinPE and Windows Setup">
+  <meta property="og:description" content="Free, open-source DiskPart GUI for Windows PE and Windows Setup. Prepare GPT and MBR disks, create and resize partitions, and integrate with Ventoy.">
+  <meta property="og:url" content="https://weegley.github.io/Diskprep/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:image" content="https://weegley.github.io/Diskprep/screenshot.webp">
+  <meta property="og:image:alt" content="DiskPrep showing a GPT disk, graphical partition map and partition creation controls">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DiskPrep — DiskPart GUI for WinPE and Windows Setup">
+  <meta name="twitter:description" content="Free, open-source DiskPart GUI for Windows PE and Windows Setup. Prepare GPT and MBR disks, create and resize partitions, and integrate with Ventoy.">
+  <meta name="twitter:image" content="https://weegley.github.io/Diskprep/screenshot.webp">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "DiskPrep",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows PE, Windows",
+  "description": "Free, open-source DiskPart GUI for Windows PE and Windows Setup. Prepare GPT and MBR disks, create and resize partitions, and integrate with Ventoy.",
+  "url": "https://weegley.github.io/Diskprep/",
+  "sameAs": "https://github.com/Weegley/Diskprep",
+  "downloadUrl": "https://github.com/Weegley/Diskprep/releases/latest",
+  "screenshot": "https://weegley.github.io/Diskprep/screenshot.webp",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">DiskPrep</a>
+    <nav aria-label="Main navigation"><a href="#workflow">How it works</a><a href="#features">Features</a><a class="language" href="ru/" lang="ru" hreflang="ru">Русский <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="intro-title">
+      <div class="hero-copy">
+        <p class="eyebrow">WinPE · Free · Open source</p>
+        <h1 id="intro-title">DiskPrep <span>Disk preparation, without the command line.</span></h1>
+        <p class="lead">Choose a disk. Prepare its partitions. Select where Windows should be installed.</p>
+        <p>DiskPrep is a portable native Win32 graphical interface for Microsoft DiskPart, designed for Windows PE and Windows Setup.</p>
+        <div class="actions"><a class="button primary" href="https://github.com/Weegley/Diskprep/releases/latest">Download latest release <span aria-hidden="true">↓</span></a><a class="button" href="https://github.com/Weegley/Diskprep">Source code <span aria-hidden="true">↗</span></a></div>
+        <p class="download-note">Native x86 / x64 · No installation · No .NET</p>
+      </div>
+      <figure class="app-preview"><img src="screenshot.webp" width="782" height="591" fetchpriority="high" alt="DiskPrep showing a GPT disk, graphical partition map and partition creation controls"><figcaption>The actual DiskPrep window. Interface in English.</figcaption></figure>
+    </section>
+    <div class="highlights"><p><strong>Native and portable</strong><span>No external runtime dependencies.</span></p><p><strong>GPT and MBR</strong><span>UEFI and Legacy BIOS layouts.</span></p><p><strong>Made for Windows Setup</strong><span>Optional target selection and Ventoy integration.</span></p></div>
+    <section id="workflow" class="section" aria-labelledby="workflow-title">
+      <p class="eyebrow">From disk to installation</p><h2 id="workflow-title">Three steps to prepare your disk.</h2>
+      <ol class="steps"><li><span class="step-number" aria-hidden="true">01</span><h3>Choose the disk</h3><p>Inspect the physical disk, partition map and individual unallocated ranges.</p></li><li><span class="step-number" aria-hidden="true">02</span><h3>Prepare the layout</h3><p>Create Windows or data partitions, format or resize supported volumes as needed.</p></li><li><span class="step-number" aria-hidden="true">03</span><h3>Choose the installation target</h3><p>In /winsetup mode, select the intended NTFS partition before Windows Setup starts processing an external answer file.</p></li></ol>
+    </section>
+    <section id="features" class="section" aria-labelledby="features-title">
+      <p class="eyebrow">Small utility. Essential controls.</p><h2 id="features-title">DiskPart, with a graphical interface.</h2>
+      <div class="features"><article><h3>Visual partition map</h3><p>See GPT, MBR and RAW disks, partition types, sizes, offsets and unallocated space.</p></article><article><h3>Windows-ready layouts</h3><p>Create EFI, MSR, Windows and optional Recovery partitions for GPT, or System Reserved and Windows partitions for MBR.</p></article><article><h3>Everyday partition operations</h3><p>Create data partitions, quick-format NTFS, FAT32 or exFAT, change labels, delete and resize supported NTFS partitions.</p></article><article><h3>Firmware-aware warnings</h3><p>Review GPT/MBR compatibility warnings before proceeding. Explicit wipe and conversion commands follow DiskPart restrictions. Session logs are available.</p></article></div>
+    </section>
+    <section class="section formats" aria-labelledby="formats-title">
+      <div><p class="eyebrow">Native Windows utility</p><h2 id="formats-title">Built for Windows PE.</h2><p>Use DiskPrep on its own or integrate it into your Windows installation workflow.</p></div>
+      <table><tbody><tr><th scope="row">Architecture</th><td>x86 / x64</td></tr><tr><th scope="row">Disk layouts</th><td>GPT / UEFI, MBR / Legacy BIOS, RAW</td></tr><tr><th scope="row">File systems</th><td>NTFS, FAT32, exFAT</td></tr><tr><th scope="row">Runtime</th><td>Native Win32 C++ · No .NET</td></tr></tbody></table>
+    </section>
+    <section class="section faq" aria-labelledby="faq-title">
+      <div><p class="eyebrow">Before you download</p><h2 id="faq-title">A few useful details.</h2></div>
+      <div><details><summary>Do I need to install DiskPrep?</summary><p>No. Download the executable for your WinPE architecture and run it.</p></details><details><summary>How does /winsetup work?</summary><p>It adds Install Windows here for a selected NTFS basic-data partition. DiskPrep creates or patches a copy of an answer file with explicit DiskID and PartitionID. Use it before Setup processes a separate Autounattend.xml.</p></details><details><summary>Can I use it with Ventoy?</summary><p>Yes. The latest release includes an optional Ventoy injection archive that starts DiskPrep before setup.exe. Ventoy is not required for standalone operation.</p></details><details><summary>Can DiskPrep move or clone partitions?</summary><p>No. It is not a full partition manager. Resize operations follow DiskPart restrictions. Destructive operations may erase data; test on disposable media or a virtual machine first.</p></details><details><summary>Where is the documentation?</summary><p>Read the <a href='https://github.com/Weegley/Diskprep/blob/main/README.md'>README</a> for supported workflows, answer-file limitations and build instructions. See the <a href='https://github.com/Weegley/Diskprep/blob/main/CHANGELOG.md'>changelog</a> for release changes.</p></details></div>
+    </section>
+    <section class="download-banner" aria-labelledby="download-title"><div><h2 id="download-title">Ready to prepare your disk?</h2><p>Get the latest x86 or x64 build and optional Ventoy package.</p></div><a class="button primary" href="https://github.com/Weegley/Diskprep/releases/latest">Download latest release <span aria-hidden="true">↓</span></a></section>
+  </main>
+  <footer class="site-footer wrap"><span>DiskPrep · Free and open source</span><div><a href="https://github.com/Weegley/Diskprep">GitHub</a><a href="https://github.com/Weegley/Diskprep/releases">Releases</a><a href="https://github.com/Weegley/Diskprep/blob/main/README.md">Documentation</a><a href="ru/" lang="ru" hreflang="ru">Русский</a></div></footer>
+</body>
+</html>
