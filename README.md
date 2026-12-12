@@ -10,7 +10,7 @@ No installation or .NET runtime is required.
 
 DiskPrep is intentionally small: it exposes common disk-preparation operations in a native Win32 GUI, warns about risky or incompatible choices, and leaves the final decision to the user.
 
-<img alt="DiskPrep DiskPart GUI showing GPT disk layout, EFI, MSR, NTFS and recovery partitions" src="https://github.com/user-attachments/assets/053b5c21-a551-41a3-8b59-eb12c13a1be0" />
+<img alt="DiskPrep DiskPart GUI showing GPT disk layout, EFI, MSR, NTFS and recovery partitions" src="https://github.com/user-attachments/assets/42d6ca6b-f0b9-4756-9e11-3737a5e25325" />
 
 
 ## Design
