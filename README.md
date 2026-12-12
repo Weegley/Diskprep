@@ -1,12 +1,16 @@
 Русская версия: [README_RU.md](README_RU.md)
 
-# DiskPrep
+# DiskPrep — DiskPart GUI for WinPE and Windows Setup
 
-A standalone DiskPart GUI and Windows Setup disk preparation helper for WinPE, with optional `/winsetup` target selection and Ventoy integration.
+DiskPrep is a free, open-source graphical interface for Microsoft DiskPart and a portable disk partitioning tool for Windows PE (WinPE) and Windows Setup. Prepare GPT/UEFI or MBR/Legacy BIOS disks for Windows installation, create and format partitions, resize NTFS volumes, and optionally select the installation target for unattended Windows Setup or Ventoy.
+
+**[Download the latest release (x86 / x64)](https://github.com/Weegley/Diskprep/releases/latest)** · [Changelog](CHANGELOG.md)
+
+No installation or .NET runtime is required.
 
 DiskPrep is intentionally small: it exposes common disk-preparation operations in a native Win32 GUI, warns about risky or incompatible choices, and leaves the final decision to the user.
 
-<img alt="изображение" src="https://github.com/user-attachments/assets/053b5c21-a551-41a3-8b59-eb12c13a1be0" />
+<img alt="DiskPrep DiskPart GUI showing GPT disk layout, EFI, MSR, NTFS and recovery partitions" src="https://github.com/user-attachments/assets/053b5c21-a551-41a3-8b59-eb12c13a1be0" />
 
 
 ## Design
@@ -20,7 +24,7 @@ DiskPrep is intentionally small: it exposes common disk-preparation operations i
 - Existing partition tables are preserved unless the user explicitly chooses **Wipe...**.
 - DiskPart runs on a worker thread and its output is captured to a per-session UTF-8 log in `%TEMP%`.
 
-## Main features
+## Disk partitioning features
 
 - Physical disk selector showing model, capacity, and GPT / MBR / RAW style.
 - Graphical partition map and detailed partition/free-space table.
@@ -141,7 +145,7 @@ Windows\System32\winpeshl.ini
 
 ## Build
 
-Open `DiskPrep.sln` in Visual Studio 2022 with **Desktop development with C++** and a Windows 10/11 SDK installed.
+Open `DiskPrep.sln` in Visual Studio 2026 (v145 toolset) with **Desktop development with C++** and a Windows 10/11 SDK installed.
 
 Build:
 

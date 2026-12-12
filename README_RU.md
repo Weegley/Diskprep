@@ -1,12 +1,16 @@
 English version: [README.md](README.md)
 
-# DiskPrep
+# DiskPrep — графический интерфейс DiskPart для WinPE и установки Windows
 
-Автономный GUI для DiskPart и помощник по подготовке дисков для установки Windows в WinPE, с дополнительным режимом `/winsetup` для выбора целевого раздела и интеграцией с Ventoy.
+DiskPrep — бесплатная программа с открытым исходным кодом для разметки дисков в Windows PE (WinPE) и подготовки разделов к установке Windows. Графическая оболочка Microsoft DiskPart позволяет создавать и форматировать разделы GPT/UEFI и MBR/Legacy BIOS, изменять размер NTFS и выбирать целевой раздел для автоматической установки Windows и интеграции с Ventoy.
+
+**[Скачать последнюю версию (x86 / x64)](https://github.com/Weegley/Diskprep/releases/latest)** · [История изменений](CHANGELOG.md)
+
+Не требует установки и .NET.
 
 DiskPrep намеренно сделан небольшим: он предоставляет типичные операции подготовки диска через нативный Win32-интерфейс, предупреждает о рискованных или несовместимых вариантах и оставляет окончательное решение за пользователем.
 
-<img alt="изображение" src="https://github.com/user-attachments/assets/053b5c21-a551-41a3-8b59-eb12c13a1be0" />
+<img alt="DiskPrep — графическая карта разделов GPT, EFI, MSR, NTFS и Recovery" src="https://github.com/user-attachments/assets/053b5c21-a551-41a3-8b59-eb12c13a1be0" />
 
 
 ## Устройство
@@ -141,7 +145,7 @@ Windows\System32\winpeshl.ini
 
 ## Сборка
 
-Откройте `DiskPrep.sln` в Visual Studio 2022 с установленными компонентами **Desktop development with C++** и Windows 10/11 SDK.
+Откройте `DiskPrep.sln` в Visual Studio 2026 (набор инструментов v145) с установленными компонентами **Desktop development with C++** и Windows 10/11 SDK.
 
 Сборка:
 
