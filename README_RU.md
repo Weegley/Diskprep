@@ -1,4 +1,4 @@
-# DiskPart GUI для WinPE и установки Windows.
+# DiskPrep — DiskPart GUI для WinPE и установки Windows.
 
 English version: [README.md](README.md)
 
