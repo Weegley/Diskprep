@@ -2,7 +2,7 @@
 
 Русская версия: [README_RU.md](README_RU.md)
 
-[![Build&Release Diskprep](https://github.com/Weegley/Diskprep/actions/workflows/BuildAndReleaseDiskPrep.yml/badge.svg)](https://github.com/Weegley/Diskprep/actions/workflows/BuildAndReleaseDiskPrep.yml/badge.svg)
+[![Build status](https://github.com/Weegley/Diskprep/actions/workflows/BuildAndReleaseDiskPrep.yml/badge.svg)](https://github.com/Weegley/Diskprep/actions/workflows/BuildAndReleaseDiskPrep.yml)
 
 DiskPrep is a free, open-source graphical interface for Microsoft DiskPart and a portable disk partitioning tool for Windows PE (WinPE) and Windows Setup. Prepare GPT/UEFI or MBR/Legacy BIOS disks for Windows installation, create and format partitions, resize NTFS volumes, and optionally select the installation target for unattended Windows Setup or Ventoy.
 
