@@ -1,6 +1,8 @@
+# DiskPart GUI для WinPE и установки Windows.
+
 English version: [README.md](README.md)
 
-# DiskPart GUI для WinPE и установки Windows.
+[![Build&Release Diskprep](https://github.com/Weegley/Diskprep/actions/workflows/BuildAndReleaseDiskPrep.yml/badge.svg)](https://github.com/Weegley/Diskprep/actions/workflows/BuildAndReleaseDiskPrep.yml/badge.svg)
 
 DiskPrep — бесплатная программа с открытым исходным кодом для разметки дисков в Windows PE (WinPE) и подготовки разделов к установке Windows. Графическая оболочка Microsoft DiskPart позволяет создавать и форматировать разделы GPT/UEFI и MBR/Legacy BIOS, изменять размер NTFS и выбирать целевой раздел для автоматической установки Windows и интеграции с Ventoy.
 
