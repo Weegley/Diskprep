@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DiskPrep — графическая оболочка DiskPart для WinPE и установки Windows</title>
   <meta name="description" content="Бесплатная графическая оболочка DiskPart (DiskPart GUI) для WinPE и установки Windows. Разметка GPT/MBR, форматирование, изменение размера разделов и Ventoy.">
+  <meta name="keywords" content="графическая оболочка diskpart, diskpart gui, разметка диска winpe, подготовка диска к установке windows, менеджер разделов, gpt mbr, ventoy">
   <link rel="canonical" href="https://weegley.github.io/Diskprep/ru/">
   <link rel="alternate" hreflang="en" href="https://weegley.github.io/Diskprep/">
   <link rel="alternate" hreflang="ru" href="https://weegley.github.io/Diskprep/ru/">
@@ -36,13 +37,14 @@
   "sameAs": "https://github.com/Weegley/Diskprep",
   "downloadUrl": "https://github.com/Weegley/Diskprep/releases/latest",
   "screenshot": "https://weegley.github.io/Diskprep/screenshot.webp",
-  "inLanguage": "en",
+  "inLanguage": "ru",
   "isAccessibleForFree": true,
   "offers": {
     "@type": "Offer",
     "price": "0",
     "priceCurrency": "USD"
-  }
+  },
+  "license": "https://opensource.org/license/mit/"
 }
   </script>
 </head>
@@ -81,8 +83,9 @@
       <div><p class="eyebrow">Перед скачиванием</p><h2 id="faq-title">Несколько полезных деталей.</h2></div>
       <div><details><summary>Нужно устанавливать DiskPrep?</summary><p>Нет. Скачайте исполняемый файл для архитектуры вашей WinPE и запустите его.</p></details><details><summary>Как работает /winsetup?</summary><p>Режим добавляет кнопку Install Windows here для выбранного базового NTFS-раздела. DiskPrep создаёт файл ответов или изменяет его копию, указывая DiskID и PartitionID. Используйте режим до обработки отдельного Autounattend.xml установщиком.</p></details><details><summary>Можно использовать с Ventoy?</summary><p>Да. В последнем релизе доступен необязательный архив Ventoy Injection для запуска DiskPrep перед setup.exe. Для автономной работы Ventoy не нужен.</p></details><details><summary>Можно перемещать или клонировать разделы?</summary><p>Нет. Это не полноценный менеджер разделов. Изменение размера подчиняется ограничениям DiskPart. Разрушительные операции могут уничтожить данные: сначала проверяйте их на тестовых носителях или в виртуальной машине.</p></details><details><summary>Где прочитать документацию?</summary><p>В <a href='https://github.com/Weegley/Diskprep/blob/main/README_RU.md'>README на русском</a> описаны сценарии работы, ограничения файлов ответов и сборка. Изменения перечислены в <a href='https://github.com/Weegley/Diskprep/blob/main/CHANGELOG.md'>истории версий</a>.</p></details></div>
     </section>
+    <section class="section"><h2>Руководство</h2><p><a href="diskpart-gui/">Как разметить диск в WinPE с помощью DiskPart GUI</a></p></section>
     <section class="download-banner" aria-labelledby="download-title"><div><h2 id="download-title">Готовы подготовить диск?</h2><p>Скачайте свежую сборку x86 или x64 и необязательный архив Ventoy.</p></div><a class="button primary" href="https://github.com/Weegley/Diskprep/releases/latest">Скачать последнюю версию <span aria-hidden="true">↓</span></a></section>
   </main>
-  <footer class="site-footer wrap"><span>DiskPrep · Бесплатно и с открытым кодом</span><div><a href="https://github.com/Weegley/Diskprep">GitHub</a><a href="https://github.com/Weegley/Diskprep/releases">Релизы</a><a href="https://github.com/Weegley/Diskprep/blob/main/README_RU.md">Документация</a><a href="../" lang="en" hreflang="en">English</a></div></footer>
+  <footer class="site-footer wrap"><span>DiskPrep · Бесплатно и с открытым кодом</span><div><a href="https://github.com/Weegley/Diskprep">GitHub</a><a href="https://github.com/Weegley/Diskprep/releases">Релизы</a><a href="https://github.com/Weegley/Diskprep/blob/main/README_RU.md">Документация</a><a href="../" lang="en" hreflang="en">English</a></div><div><span>Другие программы Weegley:</span> <a href="https://weegley.github.io/NanoBin/ru/">NanoBin</a> <a href="https://weegley.github.io/Drop-Resize/ru/">Drop&amp;Resize</a></div></footer>
 </body>
 </html>
